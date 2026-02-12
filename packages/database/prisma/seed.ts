@@ -13,7 +13,6 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Seeding database...');
 
-  // Clean existing data
   await prisma.userProject.deleteMany();
   await prisma.project.deleteMany();
   await prisma.user.deleteMany();
@@ -112,6 +111,7 @@ async function main() {
 main()
   .catch(e => {
     console.error('❌ Error seeding database:', e);
+    process.exit(1);
   })
   .finally(async () => {
     await prisma.$disconnect();
