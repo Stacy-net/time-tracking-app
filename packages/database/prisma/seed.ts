@@ -11,15 +11,14 @@ import { faker } from '@faker-js/faker';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Seeding database...');
+  console.log('Seeding database...');
 
   await prisma.userProject.deleteMany();
-  await prisma.projectTechnology.deleteMany();
   await prisma.userTechnology.deleteMany();
   await prisma.project.deleteMany();
   await prisma.technology.deleteMany();
   await prisma.user.deleteMany();
-  console.log('🗑️  Cleaned existing data');
+  console.log('Cleaned existing data');
 
   const USERS_COUNT = 35;
   const PM_COUNT = 5;
@@ -39,10 +38,10 @@ async function main() {
       })
     )
   );
-  console.log(`👤 Created ${users.length} users`);
+  console.log(`Created ${users.length} users`);
 
   const managers = faker.helpers.shuffle(users).slice(0, PM_COUNT);
-  console.log(`🧑‍💼 Selected ${managers.length} PMs`);
+  console.log(`Selected ${managers.length} PMs`);
 
   const projects = await Promise.all(
     Array.from({ length: PROJECTS_COUNT }).map(() =>
@@ -55,7 +54,7 @@ async function main() {
       })
     )
   );
-  console.log(`📦 Created ${projects.length} projects`);
+  console.log(`Created ${projects.length} projects`);
 
   for (const project of projects) {
     if (Math.random() < 0.9) {
@@ -89,7 +88,7 @@ async function main() {
         data: {
           userId: user.id,
           technologyId: tech.id,
-          rating: faker.number.int({ min: 1, max: 10 }),
+          rating: faker.number.int({ min: 0, max: 10 }),
         },
       });
     }
@@ -97,14 +96,15 @@ async function main() {
 
   for (const project of projects) {
     const stack = faker.helpers.arrayElements(techs, faker.number.int({ min: 2, max: 6 }));
-    for (const tech of stack) {
-      await prisma.projectTechnology.create({
-        data: {
-          projectId: project.id,
-          technologyId: tech.id,
+
+    await prisma.project.update({
+      where: { id: project.id },
+      data: {
+        technologies: {
+          connect: stack.map(tech => ({ id: tech.id })),
         },
-      });
-    }
+      },
+    });
   }
 
   const assignedUsers = faker.helpers.shuffle(users).slice(0, Math.floor(users.length * 0.95));
@@ -145,12 +145,12 @@ async function main() {
     }
   }
 
-  console.log('\n✨ Seeding completed!');
+  console.log('Seeding completed!');
 }
 
 main()
   .catch(e => {
-    console.error('❌ Error seeding database:', e);
+    console.error('Error seeding database:', e);
     process.exit(1);
   })
   .finally(async () => {
