@@ -14,14 +14,16 @@ async function main() {
   console.log('🌱 Seeding database...');
 
   await prisma.userProject.deleteMany();
+  await prisma.projectTechnology.deleteMany();
+  await prisma.userTechnology.deleteMany();
   await prisma.project.deleteMany();
+  await prisma.technology.deleteMany();
   await prisma.user.deleteMany();
+  console.log('🗑️  Cleaned existing data');
 
   const USERS_COUNT = 35;
   const PM_COUNT = 5;
   const PROJECTS_COUNT = 20;
-
-  console.log('🗑️  Cleaned existing data');
 
   const users = await Promise.all(
     Array.from({ length: USERS_COUNT }).map((_, i) =>
@@ -37,7 +39,6 @@ async function main() {
       })
     )
   );
-
   console.log(`👤 Created ${users.length} users`);
 
   const managers = faker.helpers.shuffle(users).slice(0, PM_COUNT);
@@ -54,13 +55,11 @@ async function main() {
       })
     )
   );
-
   console.log(`📦 Created ${projects.length} projects`);
 
   for (const project of projects) {
     if (Math.random() < 0.9) {
       const manager = faker.helpers.arrayElement(managers);
-
       await prisma.project.update({
         where: { id: project.id },
         data: { projectManagerId: manager.id },
@@ -68,9 +67,47 @@ async function main() {
     }
   }
 
-  const assignedUsersCount = Math.floor(users.length * 0.95);
-  const assignedUsers = faker.helpers.shuffle(users).slice(0, assignedUsersCount);
+  await prisma.technology.createMany({
+    data: [
+      { name: 'React', type: 'FRONTEND' },
+      { name: 'Next.js', type: 'FRONTEND' },
+      { name: 'Node.js', type: 'BACKEND' },
+      { name: 'NestJS', type: 'BACKEND' },
+      { name: 'PostgreSQL', type: 'GENERAL' },
+      { name: 'Docker', type: 'GENERAL' },
+      { name: 'Figma', type: 'DESIGN' },
+      { name: 'ChatGPT', type: 'AI' },
+    ],
+  });
 
+  const techs = await prisma.technology.findMany();
+
+  for (const user of users) {
+    const userTechs = faker.helpers.arrayElements(techs, faker.number.int({ min: 2, max: 5 }));
+    for (const tech of userTechs) {
+      await prisma.userTechnology.create({
+        data: {
+          userId: user.id,
+          technologyId: tech.id,
+          rating: faker.number.int({ min: 1, max: 10 }),
+        },
+      });
+    }
+  }
+
+  for (const project of projects) {
+    const stack = faker.helpers.arrayElements(techs, faker.number.int({ min: 2, max: 6 }));
+    for (const tech of stack) {
+      await prisma.projectTechnology.create({
+        data: {
+          projectId: project.id,
+          technologyId: tech.id,
+        },
+      });
+    }
+  }
+
+  const assignedUsers = faker.helpers.shuffle(users).slice(0, Math.floor(users.length * 0.95));
   for (const project of projects) {
     const memberCount = faker.number.int({ min: 1, max: 6 });
     const members = faker.helpers.shuffle(assignedUsers).slice(0, memberCount);
@@ -85,7 +122,10 @@ async function main() {
         },
       });
     }
+  }
 
+  const projectsWithManagers = await prisma.project.findMany();
+  for (const project of projectsWithManagers) {
     if (project.projectManagerId) {
       await prisma.userProject.upsert({
         where: {
