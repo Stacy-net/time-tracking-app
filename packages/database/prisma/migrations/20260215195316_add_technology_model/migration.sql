@@ -20,7 +20,7 @@ CREATE TABLE "user_technology" (
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "user_technology_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "user_technology_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "user_technology_rating_range"
         CHECK ("rating" >= 0 AND "rating" <= 10)
 );
