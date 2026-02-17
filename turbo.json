@@ -41,5 +41,12 @@
       "cache": false
     }
   },
-  "globalEnv": ["NODE_ENV", "PORT"]
+  "globalEnv": [
+    "NODE_ENV",
+    "PORT",
+    "GOOGLE_CLIENT_ID",
+    "JWT_SECRET",
+    "VITE_GOOGLE_CLIENT_ID",
+    "VITE_PUBLIC_API_URL"
+  ]
 }
