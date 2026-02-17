@@ -31,6 +31,7 @@ model User {
   updatedAt       DateTime       @updatedAt @map("updated_at")
   workFormat      UserWorkFormat @map("work_format")
   projects        UserProject[]
+  technologies    UserTechnology[]  
   managedProjects Project[]      @relation("ProjectManager")
 
   @@map("user")
@@ -58,6 +59,7 @@ model Project {
 
   projectManager User?         @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
   users          UserProject[]
+  technologies   Technology[] 
 
   @@map("project")
 }
@@ -93,4 +95,41 @@ model UserProject {
 
   @@unique([userId, projectId])
   @@map("user_project")
+}
+
+enum TechnologyType {
+  BACKEND
+  FRONTEND
+  GENERAL
+  DESIGN
+  AI
+}
+
+model Technology {
+  id        String         @id @default(uuid())
+  name      String         @unique
+  type      TechnologyType
+  image     String?        @map("image_url")
+
+  users     UserTechnology[] 
+  projects  Project[]
+
+   @@map("technology")
+}
+
+model UserTechnology {
+  id           String    @id @default(uuid())
+  userId       String    @map("user_id")
+  technologyId String    @map("technology_id")
+  rating       Int       @default(0) @db.SmallInt
+
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  technology Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, technologyId])
+  @@map("user_technology")
 }
