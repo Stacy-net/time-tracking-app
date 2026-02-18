@@ -2,8 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ComponentExample } from '@components/component-example';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
-import LoginPage from './modules/auth/components/LoginPage';
-import DashboardPage from './modules/auth/components/DashboardPage';
+import LoginPage from './modules/auth/pages/LoginPage';
+import DashboardPage from './modules/dashboard/pages/DashboardPage';
 import { Toaster } from '@components/ui/toaster';
 
 export function App() {
