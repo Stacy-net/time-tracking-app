@@ -6,12 +6,20 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const sendTokenToBackend = async (token: string) => {
+  const sendTokenToBackend = async (token: string, provider: 'google' | 'github') => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_PUBLIC_API_URL}/auth/google`, {
-        method: 'POST',
+      const url =
+        provider === 'google'
+          ? `${import.meta.env.VITE_PUBLIC_API_URL}/auth/google`
+          : `${import.meta.env.VITE_PUBLIC_API_URL}/auth/github/callback?code=${token}`;
+
+      const method = provider === 'google' ? 'POST' : 'GET';
+      const body = provider === 'google' ? JSON.stringify({ token }) : undefined;
+
+      const response = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
+        body,
       });
 
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
@@ -23,19 +31,19 @@ const LoginPage = () => {
 
       toast({
         title: 'Welcome!',
-        description: 'You have successfully signed in to Time Tracking System.',
+        description: `You have successfully signed in with ${provider === 'google' ? 'Google' : 'GitHub'}`,
       });
     } catch {
       toast({
         variant: 'destructive',
         title: 'Login failed',
-        description: 'Could not authenticate. Please try again.',
+        description: `Could not authenticate with ${provider}. Please try again.`,
       });
     }
   };
 
-  const login = useGoogleLogin({
-    onSuccess: res => sendTokenToBackend(res.access_token),
+  const loginGoogle = useGoogleLogin({
+    onSuccess: res => sendTokenToBackend(res.access_token, 'google'),
     onError: () =>
       toast({
         variant: 'destructive',
@@ -50,9 +58,13 @@ const LoginPage = () => {
       }),
   });
 
+  const loginGitHub = () => {
+    window.location.href = `${import.meta.env.VITE_PUBLIC_API_URL}/auth/github/redirect`;
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md w-full space-y-8 p-10 bg-white rounded-xl shadow-lg">
+      <div className="max-w-md w-full space-y-8 p-10 bg-white rounded-lg shadow-sm">
         <div className="text-center">
           <h1
             className="text-3xl font-extrabold  mb-2"
@@ -60,13 +72,13 @@ const LoginPage = () => {
           >
             Time Tracking System
           </h1>
-          <p className="text-sm text-gray-600">Sign in with your Google account to continue</p>
+          <p className="text-sm text-gray-600">Sign in to continue</p>
         </div>
 
-        <div className="flex justify-center mt-8">
+        <div className="flex flex-col justify-center mt-8 gap-3">
           <button
-            onClick={() => login()}
-            className="flex items-center gap-3 px-6 py-3 bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-50 transition-colors cursor-pointer"
+            onClick={() => loginGoogle()}
+            className="flex items-center gap-3 w-64 m-auto px-6 py-3 bg-white border border-gray-300 rounded-sm shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
           >
             <svg width="20" height="20" viewBox="0 0 24 24">
               <path
@@ -87,6 +99,15 @@ const LoginPage = () => {
               />
             </svg>
             <span className="text-sm font-medium text-gray-700">Sign in with Google</span>
+          </button>
+          <button
+            onClick={loginGitHub}
+            className="flex items-center gap-3 w-64 m-auto px-6 py-3 bg-white  border border-gray-300 rounded-sm shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.387.6.113.82-.263.82-.583 0-.288-.012-1.244-.018-2.254-3.338.725-4.042-1.608-4.042-1.608-.546-1.387-1.333-1.756-1.333-1.756-1.09-.744.083-.729.083-.729 1.205.084 1.84 1.236 1.84 1.236 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.304.762-1.604-2.665-.305-5.466-1.333-5.466-5.933 0-1.31.468-2.38 1.236-3.22-.124-.303-.536-1.527.117-3.176 0 0 1.008-.322 3.3 1.23a11.52 11.52 0 013.003-.404c1.02.004 2.045.138 3.003.404 2.292-1.552 3.297-1.23 3.297-1.23.655 1.649.243 2.873.12 3.176.77.84 1.236 1.91 1.236 3.22 0 4.61-2.804 5.625-5.475 5.922.43.37.815 1.096.815 2.21 0 1.596-.014 2.884-.014 3.273 0 .322.216.7.825.581C20.565 21.796 24 17.296 24 12c0-6.63-5.37-12-12-12z" />
+            </svg>
+            <span className="text-sm font-medium">Sign in with GitHub</span>
           </button>
         </div>
 
