@@ -75,10 +75,10 @@ const LoginPage = () => {
           <p className="text-sm text-gray-600">Sign in to continue</p>
         </div>
 
-        <div className="flex flex-col justify-center mt-8 gap-3">
+        <div className="flex flex-col items-center justify-center mt-8 gap-3">
           <button
             onClick={() => loginGoogle()}
-            className="flex items-center gap-3 w-64 m-auto px-6 py-3 bg-white border border-gray-300 rounded-sm shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
+            className="flex items-center justify-center  gap-3 w-64 m-auto px-6 py-3 bg-white border border-gray-300 rounded-sm shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
           >
             <svg width="20" height="20" viewBox="0 0 24 24">
               <path
@@ -102,7 +102,7 @@ const LoginPage = () => {
           </button>
           <button
             onClick={loginGitHub}
-            className="flex items-center gap-3 w-64 m-auto px-6 py-3 bg-white  border border-gray-300 rounded-sm shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
+            className="flex items-center justify-center  gap-3 w-64 m-auto px-6 py-3 bg-white  border border-gray-300 rounded-sm shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.387.6.113.82-.263.82-.583 0-.288-.012-1.244-.018-2.254-3.338.725-4.042-1.608-4.042-1.608-.546-1.387-1.333-1.756-1.333-1.756-1.09-.744.083-.729.083-.729 1.205.084 1.84 1.236 1.84 1.236 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.304.762-1.604-2.665-.305-5.466-1.333-5.466-5.933 0-1.31.468-2.38 1.236-3.22-.124-.303-.536-1.527.117-3.176 0 0 1.008-.322 3.3 1.23a11.52 11.52 0 013.003-.404c1.02.004 2.045.138 3.003.404 2.292-1.552 3.297-1.23 3.297-1.23.655 1.649.243 2.873.12 3.176.77.84 1.236 1.91 1.236 3.22 0 4.61-2.804 5.625-5.475 5.922.43.37.815 1.096.815 2.21 0 1.596-.014 2.884-.014 3.273 0 .322.216.7.825.581C20.565 21.796 24 17.296 24 12c0-6.63-5.37-12-12-12z" />
