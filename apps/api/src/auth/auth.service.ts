@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { PrismaService } from '@time-tracking-app/database/index';
+import { TokenService } from 'src/token/token.service';
 
 interface OAuthUser {
   email?: string;
@@ -10,7 +11,10 @@ interface OAuthUser {
 
 @Injectable()
 export class AuthService {
-  constructor(private jwtService: JwtService) {}
+  constructor(
+    private prisma: PrismaService,
+    private tokensService: TokenService
+  ) {}
 
   async validateGoogleToken(token: string): Promise<OAuthUser> {
     try {
@@ -84,20 +88,67 @@ export class AuthService {
     };
   }
 
-  async login(user: OAuthUser) {
-    const accessToken = this.jwtService.sign({
-      email: user.email,
-      sub: user.providerId,
-      name: user.name,
+  async handleOAuthLogin(oauthUser: OAuthUser) {
+    if (!oauthUser.email) {
+      throw new UnauthorizedException('Email is required for authentication');
+    }
+
+    let user = await this.prisma.user.findUnique({
+      where: { email: oauthUser.email },
     });
 
-    return {
-      token: accessToken,
-      user: {
-        email: user.email,
-        name: user.name,
-        picture: user.picture,
-      },
-    };
+    if (!user) {
+      user = await this.prisma.user.create({
+        data: {
+          email: oauthUser.email,
+          realName: oauthUser.name,
+          isActive: false,
+          status: 'INACTIVE',
+          workFormat: 'FULL_TIME',
+        },
+      });
+    }
+
+    if (!user.isActive) {
+      return { error: 'moderation_pending' };
+    }
+
+    if (!user.email) {
+      throw new UnauthorizedException('User email is missing');
+    }
+
+    const { accessToken, refreshToken } = await this.tokensService.generateTokens(
+      user.id,
+      user.email
+    );
+
+    await this.tokensService.saveRefreshToken(user.id, refreshToken);
+
+    return { accessToken, refreshToken, user };
+  }
+
+  async refresh(refreshToken: string) {
+    const tokenRecord = await this.tokensService.findRefreshToken(refreshToken);
+
+    if (!tokenRecord || tokenRecord.expiresAt < new Date()) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    if (!tokenRecord.user.email) {
+      throw new UnauthorizedException('User email is missing');
+    }
+
+    const { accessToken, refreshToken: newRefreshToken } =
+      await this.tokensService.rotateRefreshToken(
+        refreshToken,
+        tokenRecord.user.id,
+        tokenRecord.user.email
+      );
+
+    return { accessToken, refreshToken, newRefreshToken };
+  }
+
+  async logout(refreshToken: string) {
+    await this.tokensService.deleteRefreshToken(refreshToken);
   }
 }
