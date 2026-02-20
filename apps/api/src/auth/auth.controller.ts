@@ -71,13 +71,15 @@ export class AuthController {
   }
 
   @Post('refresh')
-  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async refresh(@Req() req: Request, @Res() res: Response) {
     const refreshToken = req.cookies['refreshToken'];
     if (!refreshToken) throw new UnauthorizedException('No refresh token');
 
     const result = await this.authService.refresh(refreshToken);
+
     this.setCookieRefreshToken(res, result.refreshToken);
-    return { accessToken: result.accessToken };
+
+    return res.json({ accessToken: result.accessToken });
   }
 
   @Post('logout')

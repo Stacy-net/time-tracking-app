@@ -119,7 +119,8 @@ export class AuthService {
 
     const { accessToken, refreshToken } = await this.tokensService.generateTokens(
       user.id,
-      user.email
+      user.email,
+      user.role
     );
 
     await this.tokensService.saveRefreshToken(user.id, refreshToken);
@@ -142,10 +143,11 @@ export class AuthService {
       await this.tokensService.rotateRefreshToken(
         refreshToken,
         tokenRecord.user.id,
-        tokenRecord.user.email
+        tokenRecord.user.email,
+        tokenRecord.user.role
       );
 
-    return { accessToken, refreshToken, newRefreshToken };
+    return { accessToken, refreshToken: newRefreshToken };
   }
 
   async logout(refreshToken: string) {
