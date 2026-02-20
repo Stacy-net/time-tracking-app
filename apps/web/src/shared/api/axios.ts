@@ -40,7 +40,6 @@ api.interceptors.response.use(
     }
 
     if (isRefreshing) {
-      // Якщо вже оновлюємо — ставимо в чергу
       return new Promise((resolve, reject) => {
         failedQueue.push({ resolve, reject });
       }).then(token => {
@@ -66,7 +65,6 @@ api.interceptors.response.use(
       originalRequest.headers.Authorization = `Bearer ${newToken}`;
       return api(originalRequest);
     } catch (refreshError) {
-      // Сценарій 5 — refresh token невалідний
       processQueue(refreshError, null);
       useAuthStore.getState().clear();
       window.location.href = `${ROUTES.LOGIN}?error=session_expired`;
