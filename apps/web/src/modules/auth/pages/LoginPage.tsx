@@ -1,18 +1,21 @@
 import { useEffect } from 'react';
 import axios from 'axios';
 import { useGoogleLogin } from '@react-oauth/google';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useToast } from '@hooks/use-toast';
 import { api } from '@/shared/api/axios';
 import { useAuthStore } from '@/shared/store/auth/auth.store';
 import { ROUTES } from '@/shared/config/routes';
 import { API_ROUTES } from '@/shared/config/api-routes';
 import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
+import { getRoleFromToken, getDashboardByRole } from '@/shared/utils/token.utils';
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const setAccessToken = useAuthStore(state => state.setAccessToken);
+  const setRole = useAuthStore(state => state.setRole);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -37,13 +40,23 @@ const LoginPage = () => {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  const handleAuthSuccess = (accessToken: string) => {
+    setAccessToken(accessToken);
+
+    const role = getRoleFromToken(accessToken);
+    setRole(role);
+
+    const intendedUrl = location.state?.from;
+    navigate(intendedUrl || getDashboardByRole(role), { replace: true });
+
+    toast(TOAST_MESSAGES.AUTH.WELCOME);
+  };
+
   const loginGoogle = useGoogleLogin({
     onSuccess: async res => {
       try {
         const { data } = await api.post(API_ROUTES.AUTH.GOOGLE, { token: res.access_token });
-        setAccessToken(data.accessToken);
-        navigate(ROUTES.DASHBOARD);
-        toast(TOAST_MESSAGES.AUTH.WELCOME);
+        handleAuthSuccess(data.accessToken);
       } catch (error) {
         if (axios.isAxiosError(error)) {
           const status = error.response?.status;
