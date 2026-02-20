@@ -1,13 +1,10 @@
 import { create } from 'zustand';
-
-interface AuthStore {
-  accessToken: string | null;
-  setAccessToken: (token: string | null) => void;
-  clear: () => void;
-}
+import type { AuthStore } from './auth.types';
 
 export const useAuthStore = create<AuthStore>(set => ({
   accessToken: null,
+  role: null,
   setAccessToken: token => set({ accessToken: token }),
-  clear: () => set({ accessToken: null }),
+  setRole: role => set({ role }),
+  clear: () => set({ accessToken: null, role: null }),
 }));
