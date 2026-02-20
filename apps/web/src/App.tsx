@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from '@components/ui/toaster';
-// import { useEffect, useState } from 'react';
 import LoginPage from './modules/auth/pages/LoginPage';
 import DashboardPage from './modules/dashboard/pages/DashboardPage';
 import ManagerDashboardPage from './modules/manager/pages/ManagerDashboardPage';

@@ -35,7 +35,7 @@ api.interceptors.response.use(
   async error => {
     const originalRequest = error.config;
 
-    if (originalRequest.url?.includes('/auth/refresh')) {
+    if (originalRequest.url?.includes(API_ROUTES.AUTH.REFRESH)) {
       return Promise.reject(error);
     }
 
