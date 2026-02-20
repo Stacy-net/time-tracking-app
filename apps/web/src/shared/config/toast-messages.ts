@@ -1,0 +1,28 @@
+export const TOAST_MESSAGES = {
+  AUTH: {
+    ACCESS_DENIED: {
+      title: 'Access denied',
+      description: 'Please contact your administrator',
+    },
+    OAUTH_CANCELLED: {
+      title: 'Authorization cancelled',
+      description: 'You closed the login popup or authorization failed.',
+    },
+    SESSION_EXPIRED: {
+      title: 'Session expired',
+      description: 'Please sign in again',
+    },
+    SIGN_IN_FAILED: {
+      title: 'Sign in failed',
+      description: 'Could not authenticate with Google. Please try again.',
+    },
+    WELCOME: {
+      title: 'Welcome!',
+      description: 'Signed in successfully',
+    },
+    MODERATION_PENDING: {
+      title: 'Account pending',
+      description: 'Your account is being reviewed. Please wait for approval.',
+    },
+  },
+} as const;

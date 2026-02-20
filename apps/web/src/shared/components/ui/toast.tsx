@@ -16,7 +16,7 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      'fixed top-6 right-6 z-[1000] flex flex-col-reverse gap-3 max-w-sm w-full p-2 sm:max-w-md',
+      'fixed top-6 right-6 z-[1000] flex flex-col-reverse gap-3 max-w-sm w-fit max-w-[90vw]',
       className
     )}
     {...props}
@@ -25,7 +25,7 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName;
 
 const toastVariants = cva(
-  'group pointer-events-auto relative flex w-full items-start justify-between gap-4 overflow-hidden rounded-xl border p-4 shadow-lg bg-white text-gray-800 transition-all animate-slide-in-fade data-[state=closed]:animate-slide-out-fade',
+  'group pointer-events-auto relative flex w-fit items-start justify-between gap-4 overflow-hidden rounded-xl border p-4 pr-10 shadow-lg bg-white text-gray-800 transition-all animate-slide-in-fade data-[state=closed]:animate-slide-out-fade',
   {
     variants: {
       variant: {

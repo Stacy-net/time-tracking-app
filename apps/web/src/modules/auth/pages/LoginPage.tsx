@@ -1,65 +1,79 @@
+import { useEffect } from 'react';
+import axios from 'axios';
 import { useGoogleLogin } from '@react-oauth/google';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@hooks/use-toast';
+import { api } from '@/shared/api/axios';
+import { useAuthStore } from '@/shared/store/auth/auth.store';
+import { ROUTES } from '@/shared/config/routes';
+import { API_ROUTES } from '@/shared/config/api-routes';
+import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
 
 const LoginPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const setAccessToken = useAuthStore(state => state.setAccessToken);
 
-  const sendTokenToBackend = async (token: string, provider: 'google' | 'github') => {
-    try {
-      const url =
-        provider === 'google'
-          ? `${import.meta.env.VITE_PUBLIC_API_URL}/auth/google`
-          : `${import.meta.env.VITE_PUBLIC_API_URL}/auth/github/callback?code=${token}`;
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get('error');
 
-      const method = provider === 'google' ? 'POST' : 'GET';
-      const body = provider === 'google' ? JSON.stringify({ token }) : undefined;
+    if (!error) return;
 
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body,
-      });
+    const timer = setTimeout(() => {
+      if (error === 'access_denied') {
+        toast({ variant: 'destructive', ...TOAST_MESSAGES.AUTH.ACCESS_DENIED });
+      } else if (error === 'oauth_cancelled') {
+        toast({ variant: 'destructive', ...TOAST_MESSAGES.AUTH.OAUTH_CANCELLED });
+      } else if (error === 'session_expired') {
+        toast({ variant: 'destructive', ...TOAST_MESSAGES.AUTH.SESSION_EXPIRED });
+      } else if (error === 'moderation_pending') {
+        toast({ ...TOAST_MESSAGES.AUTH.MODERATION_PENDING });
+      }
 
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      window.history.replaceState({}, document.title, ROUTES.LOGIN);
+    }, 100);
 
-      const data = await response.json();
-      if (data.token) localStorage.setItem('authToken', data.token);
-
-      navigate('/dashboard');
-
-      toast({
-        title: 'Welcome!',
-        description: `You have successfully signed in with ${provider === 'google' ? 'Google' : 'GitHub'}`,
-      });
-    } catch {
-      toast({
-        variant: 'destructive',
-        title: 'Login failed',
-        description: `Could not authenticate with ${provider}. Please try again.`,
-      });
-    }
-  };
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const loginGoogle = useGoogleLogin({
-    onSuccess: res => sendTokenToBackend(res.access_token, 'google'),
+    onSuccess: async res => {
+      try {
+        const { data } = await api.post(API_ROUTES.AUTH.GOOGLE, { token: res.access_token });
+        setAccessToken(data.accessToken);
+        navigate(ROUTES.DASHBOARD);
+        toast(TOAST_MESSAGES.AUTH.WELCOME);
+      } catch (error) {
+        if (axios.isAxiosError(error)) {
+          const status = error.response?.status;
+
+          if (status === 403 || status === 423) {
+            toast({ ...TOAST_MESSAGES.AUTH.MODERATION_PENDING });
+            return;
+          }
+        }
+
+        toast({
+          variant: 'destructive',
+          ...TOAST_MESSAGES.AUTH.SIGN_IN_FAILED,
+        });
+      }
+    },
     onError: () =>
       toast({
         variant: 'destructive',
-        title: 'Authorization cancelled',
-        description: 'You closed the login popup or authorization failed.',
+        ...TOAST_MESSAGES.AUTH.OAUTH_CANCELLED,
       }),
     onNonOAuthError: () =>
       toast({
         variant: 'destructive',
-        title: 'Authorization cancelled',
-        description: 'You closed the login popup or authorization failed.',
+        ...TOAST_MESSAGES.AUTH.OAUTH_CANCELLED,
       }),
   });
 
   const loginGitHub = () => {
-    window.location.href = `${import.meta.env.VITE_PUBLIC_API_URL}/auth/github/redirect`;
+    window.location.href = `${import.meta.env.VITE_PUBLIC_API_URL}${API_ROUTES.AUTH.GITHUB_REDIRECT}`;
   };
 
   return (
