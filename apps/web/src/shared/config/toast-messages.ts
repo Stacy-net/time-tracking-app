@@ -2,7 +2,7 @@ export const TOAST_MESSAGES = {
   AUTH: {
     ACCESS_DENIED: {
       title: 'Access denied',
-      description: 'Please contact your administrator',
+      description: 'You do not have permission to access this page',
     },
     OAUTH_CANCELLED: {
       title: 'Authorization cancelled',
