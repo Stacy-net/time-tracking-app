@@ -20,6 +20,14 @@ enum UserStatus {
   INACTIVE
 }
 
+enum UserRole {
+  EMPLOYEE
+  MANAGER
+  HR
+  ACCOUNTANT
+  ADMIN
+}
+
 model User {
   id              String         @id @default(uuid())
   email           String?        @unique
@@ -35,6 +43,7 @@ model User {
   managedProjects Project[]      @relation("ProjectManager")
   isActive        Boolean        @default(false) @map("is_active") 
   refreshTokens   RefreshToken[]  
+  role            UserRole       @default(EMPLOYEE)
 
   @@map("user")
 }
