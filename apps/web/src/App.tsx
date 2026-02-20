@@ -1,59 +1,42 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { ComponentExample } from '@components/component-example';
-import { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@ui/card';
+import { Toaster } from '@components/ui/toaster';
+// import { useEffect, useState } from 'react';
 import LoginPage from './modules/auth/pages/LoginPage';
 import DashboardPage from './modules/dashboard/pages/DashboardPage';
-import { Toaster } from '@components/ui/toaster';
+import ManagerDashboardPage from './modules/manager/pages/ManagerDashboardPage';
+import RequiredAuthLayout from '@/shared/layouts/RequiredAuthLayout';
+import GuestLayout from '@/shared/layouts/GuestLayout';
+import ManagerLayout from '@/shared/layouts/ManagerLayout';
+import { ROUTES } from '@/shared/config/routes';
+import { useInitAuth } from '@/shared/hooks/useInitAuth';
 
 export function App() {
-  const [backendResponse, setBackendResponse] = useState<string>('');
-  const [loading, setLoading] = useState(true);
+  const { isLoading } = useInitAuth();
 
-  useEffect(() => {
-    fetch(import.meta.env.VITE_PUBLIC_API_URL)
-      .then(res => res.text())
-      .then(data => {
-        setBackendResponse(data);
-        setLoading(false);
-      })
-      .catch(err => {
-        setBackendResponse('Error connecting to backend: ' + err.message);
-        setLoading(false);
-      });
-  }, []);
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-gray-500">Loading...</p>
+      </div>
+    );
+  }
 
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route
-          path="/"
-          element={
-            <div className="min-h-screen">
-              <div className="flex flex-col items-center justify-center pt-20 px-4">
-                <h1 className="text-6xl font-bold text-center mb-6">Welcome to Viso Academy!</h1>
+        <Route path="/" element={<Navigate to={ROUTES.LOGIN} replace />} />
 
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Backend Test:</CardTitle>
-                  </CardHeader>
-                  {loading ? (
-                    <CardContent>Loading...</CardContent>
-                  ) : (
-                    <CardContent className="text-lg text-green-600 font-medium">
-                      {backendResponse}
-                    </CardContent>
-                  )}
-                </Card>
-              </div>
+        <Route element={<GuestLayout />}>
+          <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+        </Route>
 
-              <ComponentExample />
-            </div>
-          }
-        />
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route element={<RequiredAuthLayout />}>
+          <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
+
+          <Route element={<ManagerLayout />}>
+            <Route path={ROUTES.MANAGER.DASHBOARD} element={<ManagerDashboardPage />} />
+          </Route>
+        </Route>
       </Routes>
       <Toaster />
     </BrowserRouter>
