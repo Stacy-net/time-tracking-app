@@ -147,7 +147,7 @@ export class AuthService {
         tokenRecord.user.role
       );
 
-    return { accessToken, refreshToken: newRefreshToken };
+    return { accessToken, refreshToken: newRefreshToken, user: tokenRecord.user };
   }
 
   async logout(refreshToken: string) {

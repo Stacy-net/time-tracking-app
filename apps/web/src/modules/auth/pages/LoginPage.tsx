@@ -8,14 +8,15 @@ import { useAuthStore } from '@/shared/store/auth/auth.store';
 import { ROUTES } from '@/shared/config/routes';
 import { API_ROUTES } from '@/shared/config/api-routes';
 import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
-import { getRoleFromToken, getDashboardByRole } from '@/shared/utils/token.utils';
+import { getDashboardByRole } from '@/shared/utils/token.utils';
+import type { AuthUser } from '@/shared/store/auth/auth.types';
 
 const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
   const setAccessToken = useAuthStore(state => state.setAccessToken);
-  const setRole = useAuthStore(state => state.setRole);
+  const setUser = useAuthStore(state => state.setUser);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -40,14 +41,12 @@ const LoginPage = () => {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const handleAuthSuccess = (accessToken: string) => {
+  const handleAuthSuccess = (accessToken: string, user: AuthUser) => {
     setAccessToken(accessToken);
-
-    const role = getRoleFromToken(accessToken);
-    setRole(role);
+    setUser(user);
 
     const intendedUrl = location.state?.from;
-    navigate(intendedUrl || getDashboardByRole(role), { replace: true });
+    navigate(intendedUrl || getDashboardByRole(user.role), { replace: true });
 
     toast(TOAST_MESSAGES.AUTH.WELCOME);
   };
@@ -56,7 +55,7 @@ const LoginPage = () => {
     onSuccess: async res => {
       try {
         const { data } = await api.post(API_ROUTES.AUTH.GOOGLE, { token: res.access_token });
-        handleAuthSuccess(data.accessToken);
+        handleAuthSuccess(data.accessToken, data.user);
       } catch (error) {
         if (axios.isAxiosError(error)) {
           const status = error.response?.status;

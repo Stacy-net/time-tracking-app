@@ -12,7 +12,7 @@ const DashboardPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const setAccessToken = useAuthStore(state => state.setAccessToken);
-  const setRole = useAuthStore(state => state.setRole);
+  const setUser = useAuthStore(state => state.setUser);
   const clear = useAuthStore(state => state.clear);
 
   useEffect(() => {
@@ -23,7 +23,6 @@ const DashboardPage = () => {
     if (token) {
       setAccessToken(token);
       const role = getRoleFromToken(token);
-      setRole(role);
       window.history.replaceState({}, document.title, ROUTES.DASHBOARD);
       const dashboard = getDashboardByRole(role);
       if (dashboard !== ROUTES.DASHBOARD) {
@@ -40,7 +39,7 @@ const DashboardPage = () => {
       }, 100);
       window.history.replaceState({}, document.title, ROUTES.DASHBOARD);
     }
-  }, [setAccessToken, setRole, navigate, toast]);
+  }, [setAccessToken, setUser, navigate, toast]);
 
   const handleLogout = useCallback(async () => {
     await api.post(API_ROUTES.AUTH.LOGOUT);

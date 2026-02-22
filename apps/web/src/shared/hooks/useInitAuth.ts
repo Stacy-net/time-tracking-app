@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { api } from '@/shared/api/axios';
 import { useAuthStore } from '@/shared/store/auth/auth.store';
-import { getRoleFromToken } from '@/shared/utils/token.utils';
 import { API_ROUTES } from '@/shared/config/api-routes';
 
 export const useInitAuth = () => {
@@ -9,7 +8,7 @@ export const useInitAuth = () => {
   const initializedRef = useRef(false);
 
   const setAccessToken = useAuthStore(s => s.setAccessToken);
-  const setRole = useAuthStore(s => s.setRole);
+  const setUser = useAuthStore(s => s.setUser);
   const clear = useAuthStore(s => s.clear);
 
   useEffect(() => {
@@ -19,10 +18,9 @@ export const useInitAuth = () => {
     const initAuth = async () => {
       try {
         const { data } = await api.post(API_ROUTES.AUTH.REFRESH);
-        const role = getRoleFromToken(data.accessToken);
 
         setAccessToken(data.accessToken);
-        setRole(role);
+        setUser(data.user);
       } catch {
         clear();
       } finally {
@@ -31,7 +29,7 @@ export const useInitAuth = () => {
     };
 
     initAuth();
-  }, [setAccessToken, setRole, clear]);
+  }, [setAccessToken, setUser, clear]);
 
   return { isLoading };
 };

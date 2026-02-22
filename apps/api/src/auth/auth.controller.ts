@@ -79,7 +79,7 @@ export class AuthController {
 
     this.setCookieRefreshToken(res, result.refreshToken);
 
-    return res.json({ accessToken: result.accessToken });
+    return res.json({ accessToken: result.accessToken, user: result.user });
   }
 
   @Post('logout')
