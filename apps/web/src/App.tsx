@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from '@components/ui/toaster';
+import { Spinner } from '@components/ui/spinner';
 import LoginPage from './modules/auth/pages/LoginPage';
 import DashboardPage from './modules/dashboard/pages/DashboardPage';
 import ManagerDashboardPage from './modules/manager/pages/ManagerDashboardPage';
@@ -15,7 +16,7 @@ export function App() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-500">Loading...</p>
+        <Spinner className="size-5" />
       </div>
     );
   }
