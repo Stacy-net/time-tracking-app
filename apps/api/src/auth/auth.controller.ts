@@ -42,11 +42,13 @@ export class AuthController {
   }
 
   @Get('github/redirect')
-  githubRedirect(@Res() res: Response) {
+  githubRedirect() {
     const clientId = process.env.GITHUB_CLIENT_ID;
     const redirectUri = `${process.env.BACKEND_URL}/auth/github/callback`;
-    const githubUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=user:email`;
-    return res.redirect(githubUrl);
+    return {
+      url: `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=user:email`,
+      statusCode: 302,
+    };
   }
 
   @Get('github/callback')
@@ -71,21 +73,19 @@ export class AuthController {
   }
 
   @Post('refresh')
-  async refresh(@Req() req: Request, @Res() res: Response) {
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const refreshToken = req.cookies['refreshToken'];
     if (!refreshToken) throw new UnauthorizedException('No refresh token');
 
     const result = await this.authService.refresh(refreshToken);
-
     this.setCookieRefreshToken(res, result.refreshToken);
 
-    return res.json({ accessToken: result.accessToken, user: result.user });
+    return { accessToken: result.accessToken, user: result.user };
   }
 
   @Post('logout')
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const refreshToken = req.cookies['refreshToken'];
-    await this.authService.logout(refreshToken);
+    await this.authService.logout(req.cookies['refreshToken']);
     res.clearCookie('refreshToken');
     return { success: true };
   }
