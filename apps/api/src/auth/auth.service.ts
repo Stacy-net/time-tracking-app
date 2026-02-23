@@ -1,4 +1,5 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import type { Response } from 'express';
 import { PrismaService } from '@time-tracking-app/database/index';
 import { TokenService } from 'src/token/token.service';
 
@@ -150,7 +151,11 @@ export class AuthService {
     return { accessToken, refreshToken: newRefreshToken, user: tokenRecord.user };
   }
 
-  async logout(refreshToken: string) {
-    await this.tokensService.deleteRefreshToken(refreshToken);
+  async logout(refreshToken: string, res: Response) {
+    if (refreshToken) {
+      await this.tokensService.deleteRefreshToken(refreshToken);
+    }
+
+    res.clearCookie('refreshToken');
   }
 }

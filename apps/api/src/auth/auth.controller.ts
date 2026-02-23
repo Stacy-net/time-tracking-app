@@ -85,8 +85,7 @@ export class AuthController {
 
   @Post('logout')
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    await this.authService.logout(req.cookies['refreshToken']);
-    res.clearCookie('refreshToken');
+    await this.authService.logout(req.cookies['refreshToken'], res);
     return { success: true };
   }
 }
