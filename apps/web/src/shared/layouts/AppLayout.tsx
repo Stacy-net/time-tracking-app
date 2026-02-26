@@ -3,7 +3,7 @@ import Sidebar from '../components/Sidebar';
 
 const AppLayout = () => {
   return (
-    <div className="flex min-h-screen bg-gray-50 max-w-[1920px] mx-auto border">
+    <div className="flex min-h-screen bg-gray-50">
       <Sidebar />
       <main className="flex-1 overflow-auto">
         <Outlet />
