@@ -4,4 +4,6 @@ export const ROUTES = {
   MANAGER: {
     DASHBOARD: '/manager/dashboard',
   },
+  PROJECTS: '/projects',
+  PROJECT_DETAILS: '/projects/:id',
 } as const;

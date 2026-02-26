@@ -6,4 +6,7 @@ export const API_ROUTES = {
     REFRESH: '/auth/refresh',
     LOGOUT: '/auth/logout',
   },
+  PROJECTS: {
+    MY: '/projects/my',
+  },
 } as const;
