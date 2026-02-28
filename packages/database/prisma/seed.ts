@@ -145,6 +145,20 @@ async function main() {
     }
   }
 
+  for (const user of users) {
+    const firstProject = await prisma.userProject.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    if (firstProject) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { position: firstProject.position },
+      });
+    }
+  }
+
   console.log('Seeding completed!');
 }
 

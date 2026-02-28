@@ -34,6 +34,7 @@ model User {
   realName        String?        @map("real_name")
   username        String?
   discordId       String?        @map("discord_id")
+  position        UserProjectPosition?
   status          UserStatus
   createdAt       DateTime       @default(now()) @map("created_at")
   updatedAt       DateTime       @updatedAt @map("updated_at")
@@ -44,6 +45,7 @@ model User {
   isActive        Boolean        @default(false) @map("is_active") 
   refreshTokens   RefreshToken[]  
   role            UserRole       @default(EMPLOYEE)
+  avatarUrl       String?        @map("avatar_url")
 
   @@map("user")
 }
@@ -67,6 +69,8 @@ model Project {
   updatedAt        DateTime      @updatedAt @map("updated_at")
   projectManagerId String?       @map("project_manager_id")
   avatarUrl        String?       @map("avatar_url")
+  description      String?
+  domain           String?
 
   projectManager User?         @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
   users          UserProject[]

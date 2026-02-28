@@ -9,6 +9,9 @@ import GuestLayout from '@/shared/layouts/GuestLayout';
 import ManagerLayout from '@/shared/layouts/ManagerLayout';
 import { ROUTES } from '@/shared/config/routes';
 import { useInitAuth } from '@/shared/hooks/useInitAuth';
+import MyProjectsPage from './modules/projects/pages/MyProjectsPage';
+import AppLayout from './shared/layouts/AppLayout';
+import ProjectDetailsPage from './modules/projects/pages/ProjectDetailsPage';
 
 export function App() {
   const { isLoading } = useInitAuth();
@@ -31,10 +34,14 @@ export function App() {
         </Route>
 
         <Route element={<RequiredAuthLayout />}>
-          <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
+          <Route element={<AppLayout />}>
+            <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
+            <Route path={ROUTES.PROJECTS} element={<MyProjectsPage />} />
+            <Route path={ROUTES.PROJECT_DETAILS} element={<ProjectDetailsPage />} />
 
-          <Route element={<ManagerLayout />}>
-            <Route path={ROUTES.MANAGER.DASHBOARD} element={<ManagerDashboardPage />} />
+            <Route element={<ManagerLayout />}>
+              <Route path={ROUTES.MANAGER.DASHBOARD} element={<ManagerDashboardPage />} />
+            </Route>
           </Route>
         </Route>
       </Routes>

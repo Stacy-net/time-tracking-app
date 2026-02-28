@@ -12,6 +12,8 @@ export interface AuthUser {
   workFormat: string;
   createdAt: string;
   updatedAt: string;
+  avatarUrl: string | null;
+  position: string | null;
 }
 
 export interface AuthState {
