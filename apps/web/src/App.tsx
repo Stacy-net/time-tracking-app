@@ -39,10 +39,10 @@ export function App() {
             <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
             <Route path={ROUTES.PROJECTS} element={<MyProjectsPage />} />
             <Route path={ROUTES.PROJECT_DETAILS} element={<ProjectDetailsPage />} />
-            <Route path={ROUTES.AI_ASSISTANT} element={<AiAssistantPage />} />
 
             <Route element={<ManagerLayout />}>
               <Route path={ROUTES.MANAGER.DASHBOARD} element={<ManagerDashboardPage />} />
+              <Route path={ROUTES.MANAGER.AI_ASSISTANT} element={<AiAssistantPage />} />
             </Route>
           </Route>
         </Route>

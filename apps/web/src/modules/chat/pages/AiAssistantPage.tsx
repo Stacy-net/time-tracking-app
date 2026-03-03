@@ -30,9 +30,9 @@ export const AiAssistantPage = () => {
     <div className="h-screen max-w-[1200px] mx-auto p-4 flex flex-row gap-4">
       <ChatList />
 
-      <div className="flex-1 flex flex-col border rounded-md overflow-hidden">
+      <div className="flex-1 flex flex-col  overflow-hidden">
         <div className="flex-1 overflow-y-auto">
-          <MessagesList />
+          <MessagesList onSend={handleSend} />
         </div>
         <ChatInput disabled={!currentChat} onSend={handleSend} />
       </div>
