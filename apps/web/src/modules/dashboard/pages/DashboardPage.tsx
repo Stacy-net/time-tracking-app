@@ -40,7 +40,7 @@ const DashboardPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-10">
-      <h1 className="text-3xl font-bold mb-6 text-gray-800">🎉 Вітаємо в системі!</h1>
+      <h1 className="text-3xl font-bold mb-6 text-gray-800">🎉 Welcome!</h1>
     </div>
   );
 };
