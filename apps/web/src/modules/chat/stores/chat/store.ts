@@ -38,15 +38,13 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       let updatedMessages;
 
       if (existingIndex >= 0) {
-        // Повідомлення вже є — оновлюємо content і статус стріму
         updatedMessages = [...state.currentMessages];
         updatedMessages[existingIndex] = {
           ...updatedMessages[existingIndex],
           content,
-          isStreaming: !isComplete, // false коли прийде фінальний chunk
+          isStreaming: !isComplete,
         };
       } else {
-        // Перший chunk — додаємо нове повідомлення
         updatedMessages = [
           ...state.currentMessages,
           { id, role, content, timestamp: new Date(), isStreaming: !isComplete },
