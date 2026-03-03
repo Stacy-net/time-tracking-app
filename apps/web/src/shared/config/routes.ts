@@ -6,4 +6,5 @@ export const ROUTES = {
   },
   PROJECTS: '/projects',
   PROJECT_DETAILS: '/projects/:id',
+  AI_ASSISTANT: '/ai-assistant',
 } as const;

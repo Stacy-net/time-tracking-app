@@ -25,4 +25,10 @@ export const TOAST_MESSAGES = {
       description: 'Your account is being reviewed. Please wait for approval.',
     },
   },
+  CHAT: {
+    SEND_FAILED: {
+      title: 'Message failed',
+      description: 'Could not send your message. Please try again.',
+    },
+  },
 } as const;
