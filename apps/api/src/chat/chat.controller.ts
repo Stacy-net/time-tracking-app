@@ -1,0 +1,28 @@
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { CreateMessageDto } from './dto/create-message.dto';
+import { ChatService } from './chat.service';
+
+@Controller('chat')
+export class ChatController {
+  constructor(private readonly chatService: ChatService) {}
+
+  @Post('send')
+  async createMessage(@Body() dto: CreateMessageDto) {
+    return this.chatService.createMessage(dto);
+  }
+
+  @Post('create')
+  async createChat() {
+    return this.chatService.createChat();
+  }
+
+  @Get('list')
+  async getChats() {
+    return this.chatService.getChats();
+  }
+
+  @Get('messages/:id')
+  async getChatMessages(@Param('id') id: string) {
+    return this.chatService.getChatMessages(id);
+  }
+}
