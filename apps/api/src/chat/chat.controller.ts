@@ -12,8 +12,8 @@ export class ChatController {
   }
 
   @Post('create')
-  async createChat() {
-    return this.chatService.createChat();
+  async createChat(@Body('userId') userId: string) {
+    return this.chatService.createChat(userId);
   }
 
   @Get('list')

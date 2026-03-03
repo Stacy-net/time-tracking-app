@@ -63,8 +63,28 @@ export class ChatService {
     this.generateResponseFromAI({ chatId, messages: messagesForLLM, createdAt, messageId });
   }
 
-  async createChat(): Promise<string> {
-    const chat = await this.prisma.chat.create({ data: { title: 'New Chat' } });
+  async createChat(userId: string): Promise<string> {
+    const existingEmptyChat = await this.prisma.chat.findFirst({
+      where: {
+        userId,
+        messages: {
+          none: {},
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    if (existingEmptyChat) {
+      return existingEmptyChat.id;
+    }
+    const chat = await this.prisma.chat.create({
+      data: {
+        userId,
+        title: 'New Chat',
+      },
+    });
     return chat.id;
   }
 
