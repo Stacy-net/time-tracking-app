@@ -13,7 +13,11 @@ import {
   useSetCurrentMessagesSelector,
 } from '../stores/chat/selectors';
 
-export const MessagesList = () => {
+interface MessagesListProps {
+  onSend: (msg: string) => void;
+}
+
+export const MessagesList: React.FC<MessagesListProps> = ({ onSend }) => {
   const currentChat = useCurrentChatSelector();
   const messages = useCurrentMessagesSelector();
   const setCurrentChat = useSetCurrentChatSelector();
@@ -45,9 +49,33 @@ export const MessagesList = () => {
   }
 
   if (messages.length === 0) {
+    const suggestions = [
+      'Find React developers',
+      'Who is available this week?',
+      'Find available backend developers',
+    ];
+
     return (
-      <div className="h-full flex items-center justify-center text-muted-foreground">
-        <p>Start a conversation. For example: "Find React developers"</p>
+      <div className="h-full flex flex-col items-center justify-center gap-6 text-center px-6">
+        <div className="text-muted-foreground space-y-2">
+          <p className="text-lg font-medium">How can I help you today? 🤖</p>
+          <p className="text-sm">Try one of the suggested queries below:</p>
+        </div>
+
+        <div className="flex justify-center gap-3 w-full max-w-md cursor-pointer">
+          {suggestions.map(suggestion => (
+            <Button
+              key={suggestion}
+              variant="outline"
+              className="justify-start text-left"
+              onClick={() => {
+                onSend(suggestion);
+              }}
+            >
+              {suggestion}
+            </Button>
+          ))}
+        </div>
       </div>
     );
   }
@@ -61,7 +89,7 @@ export const MessagesList = () => {
             'max-w-[80%] rounded-lg px-4 py-2',
             message.role === MessageRole.USER
               ? 'ml-auto bg-primary text-primary-foreground'
-              : 'mr-auto bg-muted'
+              : 'mr-auto bg-gray-100 text-gray-900'
           )}
         >
           {message.isStreaming && !message.content && (
@@ -72,7 +100,15 @@ export const MessagesList = () => {
             <p className="whitespace-pre-wrap">{message.content}</p>
           )}
 
-          {message.role === MessageRole.ASSISTANT && <Markdown>{message.content}</Markdown>}
+          {message.role === MessageRole.ASSISTANT && (
+            <div className="flex flex-col gap-2">
+              {message.content.split('\n\n').map((block, i) => (
+                <div key={i} className="p-2 ">
+                  <Markdown>{block}</Markdown>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ))}
 

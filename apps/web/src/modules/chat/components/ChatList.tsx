@@ -22,7 +22,12 @@ export const ChatList = () => {
     <aside className="min-w-[280px] max-w-[280px] border rounded-md p-4 flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">Chats</h2>
-        <Button size="sm" onClick={handleCreateChat} disabled={createChat.isPending}>
+        <Button
+          className="cursor-pointer"
+          size="sm"
+          onClick={handleCreateChat}
+          disabled={createChat.isPending}
+        >
           + New
         </Button>
       </div>
@@ -38,7 +43,7 @@ export const ChatList = () => {
           {data?.map(chat => (
             <button
               onClick={() => handleSelectChat(chat)}
-              className="text-left text-sm truncate flex-1"
+              className="text-left text-sm truncate flex-1 cursor-pointer hover:bg-gray-100 px-2 py-2 rounded-sm"
             >
               {chat.title || 'New Chat'}
             </button>
