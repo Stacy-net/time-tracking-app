@@ -34,6 +34,10 @@ async function main() {
           discordId: faker.string.numeric(18),
           status: UserStatus.ACTIVE,
           workFormat: faker.helpers.arrayElement(Object.values(UserWorkFormat)),
+          avatarUrl: `https://randomuser.me/api/portraits/${faker.helpers.arrayElement([
+            'men',
+            'women',
+          ])}/${faker.number.int({ min: 1, max: 99 })}.jpg`,
         },
       })
     )
@@ -50,6 +54,7 @@ async function main() {
           name: faker.company.name(),
           status: faker.helpers.arrayElement(Object.values(ProjectStatus)),
           emoji: faker.internet.emoji(),
+          description: faker.lorem.paragraphs(faker.number.int({ min: 1, max: 3 })),
         },
       })
     )
