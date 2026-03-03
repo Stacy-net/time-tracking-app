@@ -12,6 +12,7 @@ import { useInitAuth } from '@/shared/hooks/useInitAuth';
 import MyProjectsPage from './modules/projects/pages/MyProjectsPage';
 import AppLayout from './shared/layouts/AppLayout';
 import ProjectDetailsPage from './modules/projects/pages/ProjectDetailsPage';
+import { AiAssistantPage } from './modules/chat/pages/AiAssistantPage';
 
 export function App() {
   const { isLoading } = useInitAuth();
@@ -38,6 +39,7 @@ export function App() {
             <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
             <Route path={ROUTES.PROJECTS} element={<MyProjectsPage />} />
             <Route path={ROUTES.PROJECT_DETAILS} element={<ProjectDetailsPage />} />
+            <Route path={ROUTES.AI_ASSISTANT} element={<AiAssistantPage />} />
 
             <Route element={<ManagerLayout />}>
               <Route path={ROUTES.MANAGER.DASHBOARD} element={<ManagerDashboardPage />} />

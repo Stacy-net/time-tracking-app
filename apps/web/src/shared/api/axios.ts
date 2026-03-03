@@ -78,3 +78,7 @@ api.interceptors.response.use(
     }
   }
 );
+
+export const apiClient = axios.create({
+  baseURL: import.meta.env.VITE_PUBLIC_API_URL,
+});

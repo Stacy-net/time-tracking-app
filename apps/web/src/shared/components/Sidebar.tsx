@@ -20,6 +20,7 @@ const Sidebar = () => {
   const navItems: NavItem[] = [
     { label: 'Dashboard', to: ROUTES.DASHBOARD },
     { label: 'My projects', to: ROUTES.PROJECTS },
+    { label: 'AI Assistant', to: ROUTES.AI_ASSISTANT },
   ];
 
   if (user?.role === 'MANAGER') {

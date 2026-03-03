@@ -42,13 +42,13 @@ export class AuthController {
   }
 
   @Get('github/redirect')
-  githubRedirect() {
+  githubRedirect(@Res() res: Response) {
     const clientId = process.env.GITHUB_CLIENT_ID;
     const redirectUri = `${process.env.BACKEND_URL}/auth/github/callback`;
-    return {
-      url: `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=user:email`,
-      statusCode: 302,
-    };
+
+    return res.redirect(
+      `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=user:email`
+    );
   }
 
   @Get('github/callback')
