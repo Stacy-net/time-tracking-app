@@ -1,0 +1,73 @@
+import { create } from 'zustand';
+import type { ChatStore } from './type';
+import { chatApi } from '../../api/api';
+import { socketService } from '../../utils/socket';
+import type { Message } from '../../types/core';
+
+export const useChatStore = create<ChatStore>((set, get) => ({
+  currentChatId: null,
+  currentMessages: [],
+  loading: false,
+  error: null,
+
+  sendMessage: async (chatId, message) => {
+    set({ loading: true, error: null });
+
+    const userMessage: Message = {
+      id: `temp-${Date.now()}`,
+      role: 'user',
+      content: message,
+      timestamp: new Date(),
+    };
+    set(state => ({ currentMessages: [...state.currentMessages, userMessage] }));
+
+    try {
+      await chatApi.sendMessage({ userMessage: message, chatId });
+    } catch {
+      set({ error: 'Не вдалося надіслати повідомлення. Спробуйте ще раз.' });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  handleStreamingMessage: data => {
+    set(state => {
+      const { id, role, content, isComplete } = data;
+      const existingIndex = state.currentMessages.findIndex(m => m.id === id);
+
+      let updatedMessages;
+
+      if (existingIndex >= 0) {
+        // Повідомлення вже є — оновлюємо content і статус стріму
+        updatedMessages = [...state.currentMessages];
+        updatedMessages[existingIndex] = {
+          ...updatedMessages[existingIndex],
+          content,
+          isStreaming: !isComplete, // false коли прийде фінальний chunk
+        };
+      } else {
+        // Перший chunk — додаємо нове повідомлення
+        updatedMessages = [
+          ...state.currentMessages,
+          { id, role, content, timestamp: new Date(), isStreaming: !isComplete },
+        ];
+      }
+
+      return { currentMessages: updatedMessages };
+    });
+  },
+
+  setCurrentMessages: messages => set({ currentMessages: messages }),
+
+  setCurrentChatId: chatId => {
+    if (chatId) get().subscribeToChat(chatId);
+    set({ currentChatId: chatId });
+  },
+
+  subscribeToChat: chatId => {
+    socketService.connect();
+    socketService.subscribeToChatUpdates(chatId, msg => {
+      get().handleStreamingMessage(msg);
+    });
+  },
+}));
