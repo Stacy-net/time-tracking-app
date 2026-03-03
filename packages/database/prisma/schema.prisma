@@ -160,3 +160,32 @@ model RefreshToken {
 
   @@map("refresh_token")
 }
+
+enum MessageRole {
+  user
+  assistant
+}
+
+model Chat {
+  id        String   @id @default(uuid())
+  title     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  messages ChatMessage[]
+
+  @@map("chat")
+}
+
+model ChatMessage {
+  id        String      @id @default(uuid())
+  content   String
+  role      MessageRole
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+  chatId    String      @map("chat_id")
+
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@map("chat_message")
+}
