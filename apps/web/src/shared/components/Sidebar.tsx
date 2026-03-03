@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/auth/auth.store';
 import { useNavigate } from 'react-router-dom';
-import { SquareArrowRight } from 'lucide-react';
+import { SquareArrowRight, LayoutDashboard, SquareChartGantt, Bot, ClockCheck } from 'lucide-react';
 import { api } from '@/shared/api/axios';
 import { API_ROUTES } from '@/shared/config/api-routes';
 import { ROUTES } from '@/shared/config/routes';
@@ -10,6 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/shared/components/ui/avat
 interface NavItem {
   label: string;
   to: string;
+  icon?: React.ReactNode;
 }
 
 const Sidebar = () => {
@@ -18,13 +19,21 @@ const Sidebar = () => {
   const user = useAuthStore(state => state.user);
 
   const navItems: NavItem[] = [
-    { label: 'Dashboard', to: ROUTES.DASHBOARD },
-    { label: 'My projects', to: ROUTES.PROJECTS },
-    { label: 'AI Assistant', to: ROUTES.AI_ASSISTANT },
+    { label: 'Dashboard', to: ROUTES.DASHBOARD, icon: <LayoutDashboard className="w-4 h-4" /> },
+    { label: 'My projects', to: ROUTES.PROJECTS, icon: <SquareChartGantt className="w-4 h-4" /> },
   ];
 
   if (user?.role === 'MANAGER') {
-    navItems.push({ label: 'Manager Dashboard', to: ROUTES.MANAGER.DASHBOARD });
+    navItems.push({
+      label: 'Manager Dashboard',
+      to: ROUTES.MANAGER.DASHBOARD,
+      icon: <LayoutDashboard className="w-4 h-4" />,
+    });
+    navItems.push({
+      label: ' AI Assistant',
+      to: ROUTES.MANAGER.AI_ASSISTANT,
+      icon: <Bot className="w-4 h-4" />,
+    });
   }
 
   const handleLogout = async () => {
@@ -40,10 +49,9 @@ const Sidebar = () => {
 
   return (
     <aside className="w-64 bg-white border-r border-gray-200 flex flex-col">
-      <div className="p-6 border-b border-gray-200">
-        <h1 className="text-xl font-bold" style={{ color: '#4E916B' }}>
-          Time Tracking
-        </h1>
+      <div className="flex items-center p-6 border-b border-gray-200">
+        <ClockCheck className="w-6 h-6 text-gray-600 inline mr-2" />
+        <h1 className="text-xl font-bold text-gray-600">Time Tracking</h1>
       </div>
 
       <nav className="flex-1 p-4 flex flex-col gap-1">
@@ -52,11 +60,12 @@ const Sidebar = () => {
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+              `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                 isActive ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'
               }`
             }
           >
+            {item.icon}
             {item.label}
           </NavLink>
         ))}
@@ -69,7 +78,7 @@ const Sidebar = () => {
         </Avatar>
         <div className="flex flex-col min-w-0">
           <p className="text-sm font-medium text-gray-800 truncate">{user?.realName ?? 'User'}</p>
-          <p className="text-xs text-gray-500 truncate">{user?.position}</p>
+          <p className="text-xs text-gray-500 truncate">{user?.role}</p>
         </div>
       </div>
       <button

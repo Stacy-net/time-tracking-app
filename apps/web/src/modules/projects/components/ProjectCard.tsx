@@ -50,7 +50,7 @@ const ProjectCard = ({ project, onClick }: ProjectCardProps) => {
               {visibleUsers.map(({ user }) => (
                 <Avatar key={user.id} className="w-8 h-8 border-2 border-white">
                   <AvatarImage src={user.avatarUrl ?? undefined} />
-                  <AvatarFallback className="text-xs bg-green-100 text-green-800">
+                  <AvatarFallback className="text-xs bg-gray-100 text-gray-800">
                     {getInitial(user.realName)}
                   </AvatarFallback>
                 </Avatar>
