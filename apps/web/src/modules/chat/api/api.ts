@@ -1,15 +1,14 @@
-import { apiClient } from '@/shared/api/axios';
+import { api } from '@/shared/api/axios';
 import type { Chat, Message, SendMessageRequest } from '../types/core';
 
 export const chatApi = {
-  sendMessage: (data: SendMessageRequest) => apiClient.post('/chat/send', data),
+  sendMessage: (data: SendMessageRequest) => api.post('/chat/send', data),
 
-  createChat: (): Promise<{ data: string }> => apiClient.post('/chat/create'),
+  createChat: (): Promise<{ data: string }> => api.post('/chat/create'),
 
-  getChatList: (): Promise<{ data: Chat[] }> => apiClient.get('/chat/list'),
+  getChatList: (): Promise<{ data: Chat[] }> => api.get('/chat/list'),
 
-  getChatMessages: (id: string): Promise<{ data: Message[] }> =>
-    apiClient.get(`/chat/messages/${id}`),
+  getChatMessages: (id: string): Promise<{ data: Message[] }> => api.get(`/chat/messages/${id}`),
 
-  deleteChat: (id: string) => apiClient.delete(`/chat/${id}`),
+  deleteChat: (id: string) => api.delete(`/chat/${id}`),
 };

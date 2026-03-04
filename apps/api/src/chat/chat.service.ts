@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { ChatGateway } from './chat.gateway';
 import { encoding_for_model } from '@dqbd/tiktoken';
 import { openai } from '@ai-sdk/openai';
@@ -21,11 +21,12 @@ export class ChatService {
     this.encoder = encoding_for_model('gpt-4o-mini');
   }
 
-  async createMessage(data: CreateMessageDto) {
+  async createMessage(data: CreateMessageDto, userId: string) {
     const { userMessage, chatId } = data;
 
     const chat = await this.prisma.chat.findUnique({ where: { id: chatId } });
     if (!chat) throw new NotFoundException('Chat not found');
+    if (chat.userId !== userId) throw new ForbiddenException('Access denied');
 
     const messages = await this.prisma.chatMessage.findMany({
       where: { chatId },
@@ -88,22 +89,27 @@ export class ChatService {
     return chat.id;
   }
 
-  async getChats(): Promise<Chat[]> {
-    return this.prisma.chat.findMany({ orderBy: { createdAt: 'desc' } });
+  async getChats(userId: string): Promise<Chat[]> {
+    return this.prisma.chat.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
   }
 
-  async getChatMessages(id: string): Promise<ChatMessage[]> {
+  async getChatMessages(chatId: string, userId: string): Promise<ChatMessage[]> {
+    const chat = await this.prisma.chat.findUnique({ where: { id: chatId } });
+    if (!chat) throw new NotFoundException('Chat not found');
+    if (chat.userId !== userId) throw new ForbiddenException('Access denied');
+
     return this.prisma.chatMessage.findMany({
-      where: { chatId: id },
+      where: { chatId },
       orderBy: { createdAt: 'asc' },
     });
   }
 
-  async deleteChat(chatId: string): Promise<void> {
+  async deleteChat(chatId: string, userId: string): Promise<void> {
     const chat = await this.prisma.chat.findUnique({
       where: { id: chatId },
     });
     if (!chat) throw new NotFoundException('Chat not found');
+    if (chat.userId !== userId) throw new ForbiddenException('Access denied');
 
     await this.prisma.$transaction([
       this.prisma.chatMessage.deleteMany({ where: { chatId } }),
@@ -123,34 +129,50 @@ export class ChatService {
     });
 
     let finalText = '';
+    let hasError = false;
 
-    for await (const part of result.fullStream) {
-      const chat = await this.prisma.chat.findUnique({ where: { id: chatId } });
-      if (!chat) {
-        break;
+    try {
+      for await (const part of result.fullStream) {
+        const chat = await this.prisma.chat.findUnique({ where: { id: chatId } });
+        if (!chat) {
+          break;
+        }
+
+        if (part.type === 'text-delta') {
+          finalText += part.text;
+
+          this.chatGateway.emitMessage(chatId, {
+            id: messageId,
+            chatId,
+            role: MessageRole.assistant,
+            content: finalText,
+            isComplete: false,
+            createdAt,
+            updatedAt: new Date(),
+          });
+        }
+
+        if (part.type === 'tool-call') {
+          console.log(`🔧 Tool called: ${part.toolName}`, part.input);
+        }
+
+        if (part.type === 'tool-result') {
+          console.log(`✅ Tool result: ${part.toolName}`, part.output);
+        }
       }
-
-      if (part.type === 'text-delta') {
-        finalText += part.text;
-
-        this.chatGateway.emitMessage(chatId, {
-          id: messageId,
-          chatId,
-          role: MessageRole.assistant,
-          content: finalText,
-          isComplete: false,
-          createdAt,
-          updatedAt: new Date(),
-        });
-      }
-
-      if (part.type === 'tool-call') {
-        console.log(`🔧 Tool called: ${part.toolName}`, part.input);
-      }
-
-      if (part.type === 'tool-result') {
-        console.log(`✅ Tool result: ${part.toolName}`, part.output);
-      }
+    } catch (error) {
+      console.error('AI streaming error:', error);
+      hasError = true;
+      finalText = 'Something went wrong. Please try again.';
+      this.chatGateway.emitMessage(chatId, {
+        id: messageId,
+        chatId,
+        role: MessageRole.assistant,
+        content: finalText,
+        isComplete: true,
+        createdAt,
+        updatedAt: new Date(),
+      });
     }
 
     const chatStillExists = await this.prisma.chat.findUnique({ where: { id: chatId } });
@@ -160,15 +182,17 @@ export class ChatService {
       data: { id: messageId, chatId, role: MessageRole.assistant, content: finalText },
     });
 
-    this.chatGateway.emitMessage(chatId, {
-      id: messageId,
-      chatId,
-      role: MessageRole.assistant,
-      content: finalText,
-      isComplete: true,
-      createdAt,
-      updatedAt: new Date(),
-    });
+    if (!hasError) {
+      this.chatGateway.emitMessage(chatId, {
+        id: messageId,
+        chatId,
+        role: MessageRole.assistant,
+        content: finalText,
+        isComplete: true,
+        createdAt,
+        updatedAt: new Date(),
+      });
+    }
   }
 
   private getTools() {
@@ -274,12 +298,22 @@ export class ChatService {
               },
             },
           });
+          const maxProjectsInResult = employees.reduce(
+            (max, emp) => Math.max(max, emp.projects.length),
+            1
+          );
 
-          const employeesWithWorkload = employees.map(emp => ({
-            ...emp,
-            activeProjectsCount: emp.projects.length,
-            isAvailable: emp.projects.length === 0,
-          }));
+          const employeesWithWorkload = employees.map(emp => {
+            const workloadPercentage = Math.round(
+              (emp.projects.length / maxProjectsInResult) * 100
+            );
+            return {
+              ...emp,
+              activeProjectsCount: emp.projects.length,
+              isAvailable: emp.projects.length === 0,
+              workloadPercentage,
+            };
+          });
 
           if (employees.length === 0 && technology) {
             const similar = await this.prisma.user.findMany({

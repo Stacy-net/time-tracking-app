@@ -32,6 +32,17 @@ export class ChatGateway {
     console.log(`Client ${client.id} subscribed to chat ${chatId}`);
   }
 
+  @SubscribeMessage('unsubscribe')
+  unsubscribe(client: Socket, chatId: string) {
+    client.leave(chatId);
+    const clients = this.chatRooms.get(chatId);
+    if (clients) {
+      clients.delete(client.id);
+      if (clients.size === 0) this.chatRooms.delete(chatId);
+    }
+    console.log(`Client ${client.id} unsubscribed from chat ${chatId}`);
+  }
+
   emitMessage(chatId: string, message: EmitMessage) {
     this.server.to(chatId).emit('message', message);
   }
