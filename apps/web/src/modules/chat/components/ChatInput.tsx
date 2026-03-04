@@ -30,7 +30,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled = false }
         value={input}
         onChange={e => setInput(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="For example: Find available React developers..."
+        placeholder="Ask something..."
         disabled={disabled}
         className="flex-1"
       />

@@ -7,13 +7,20 @@ import { useDeleteChat } from '../hooks/useDeleteChat';
 import { useSetCurrentChatSelector } from '../stores/chat/selectors';
 import type { Chat } from '../types/core';
 
-export const ChatList = () => {
+interface ChatListProps {
+  onSelect?: () => void;
+}
+
+export const ChatList = ({ onSelect }: ChatListProps) => {
   const { data, isLoading } = useChatListQuery();
   const setCurrentChat = useSetCurrentChatSelector();
   const createChat = useCreateChat();
   const deleteChat = useDeleteChat();
 
-  const handleSelectChat = (chat: Chat) => setCurrentChat(chat.id);
+  const handleSelectChat = (chat: Chat) => {
+    setCurrentChat(chat.id);
+    onSelect?.();
+  };
 
   const handleCreateChat = async () => {
     const chatId = await createChat.mutateAsync();
@@ -25,7 +32,7 @@ export const ChatList = () => {
   };
 
   return (
-    <aside className="min-w-[280px] max-w-[280px] border rounded-md p-4 flex flex-col gap-3">
+    <aside className="min-w-[200px] max-w-[280px] border rounded-md p-4 flex flex-col gap-3 bg-white h-full">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">Chats</h2>
         <Button
@@ -53,7 +60,7 @@ export const ChatList = () => {
             >
               <button
                 onClick={() => handleSelectChat(chat)}
-                className="text-left text-sm truncate flex-1 cursor-pointer px-2 py-2 rounded-sm"
+                className="text-left text-sm truncate flex-1 cursor-pointer px-2 py-2 pr-7 rounded-sm"
               >
                 {chat.title || 'New Chat'}
               </button>

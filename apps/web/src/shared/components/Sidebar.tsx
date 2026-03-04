@@ -1,7 +1,14 @@
 import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/auth/auth.store';
 import { useNavigate } from 'react-router-dom';
-import { SquareArrowRight, LayoutDashboard, SquareChartGantt, Bot, ClockCheck } from 'lucide-react';
+import {
+  SquareArrowRight,
+  LayoutDashboard,
+  SquareChartGantt,
+  Bot,
+  ClockCheck,
+  X,
+} from 'lucide-react';
 import { api } from '@/shared/api/axios';
 import { API_ROUTES } from '@/shared/config/api-routes';
 import { ROUTES } from '@/shared/config/routes';
@@ -13,7 +20,11 @@ interface NavItem {
   icon?: React.ReactNode;
 }
 
-const Sidebar = () => {
+interface SidebarProps {
+  onClose?: () => void;
+}
+
+const Sidebar = ({ onClose }: SidebarProps) => {
   const navigate = useNavigate();
   const clear = useAuthStore(state => state.clear);
   const user = useAuthStore(state => state.user);
@@ -30,7 +41,7 @@ const Sidebar = () => {
       icon: <LayoutDashboard className="w-4 h-4" />,
     });
     navItems.push({
-      label: ' AI Assistant',
+      label: 'AI Assistant',
       to: ROUTES.MANAGER.AI_ASSISTANT,
       icon: <Bot className="w-4 h-4" />,
     });
@@ -48,10 +59,15 @@ const Sidebar = () => {
   };
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col">
-      <div className="flex items-center p-6 border-b border-gray-200">
-        <ClockCheck className="w-6 h-6 text-gray-600 inline mr-2" />
-        <h1 className="text-xl font-bold text-gray-600">Time Tracking</h1>
+    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-screen">
+      <div className="flex items-center justify-between p-6 border-b border-gray-200">
+        <div className="flex items-center">
+          <ClockCheck className="w-6 h-6 text-gray-600 inline mr-2" />
+          <h1 className="text-xl font-bold text-gray-600">Time Tracking</h1>
+        </div>
+        <button className="lg:hidden" onClick={onClose}>
+          <X className="w-5 h-5 text-gray-500" />
+        </button>
       </div>
 
       <nav className="flex-1 p-4 flex flex-col gap-1">
@@ -59,6 +75,7 @@ const Sidebar = () => {
           <NavLink
             key={item.to}
             to={item.to}
+            onClick={onClose}
             className={({ isActive }) =>
               `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                 isActive ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'
@@ -81,11 +98,12 @@ const Sidebar = () => {
           <p className="text-xs text-gray-500 truncate">{user?.role}</p>
         </div>
       </div>
+
       <button
         onClick={handleLogout}
-        className="flex items-centerw-full px-4 py-3 text-sm text-red-600 hover:bg-red-50 rounded-md transition-colors text-left cursor-pointer"
+        className="flex items-center w-full px-4 py-3 text-sm text-red-600 hover:bg-red-50 rounded-md transition-colors text-left cursor-pointer"
       >
-        <SquareArrowRight className=" w-4 h-4 mr-2 inline" /> Logout
+        <SquareArrowRight className="w-4 h-4 mr-2 inline" /> Logout
       </button>
     </aside>
   );

@@ -66,7 +66,7 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
           <p className="text-sm">Try one of the suggested queries below:</p>
         </div>
 
-        <div className="flex justify-center gap-3 w-full max-w-md cursor-pointer">
+        <div className="flex justify-center flex-col xlg:flex-row gap-3 w-full max-w-md cursor-pointer">
           {suggestions.map(suggestion => (
             <Button
               key={suggestion}

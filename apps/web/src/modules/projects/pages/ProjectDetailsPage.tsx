@@ -61,7 +61,7 @@ const ProjectDetailsPage = () => {
   }
 
   return (
-    <div className="p-6 flex flex-col gap-6 max-w-6xl mx-auto max-w-[1250px] w-full">
+    <div className="p-6 pt-12 flex flex-col gap-6 max-w-6xl mx-auto max-w-[1250px] w-full">
       <button
         onClick={() => navigate(ROUTES.PROJECTS)}
         className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 transition-colors w-fit cursor-pointer"
@@ -70,7 +70,7 @@ const ProjectDetailsPage = () => {
       </button>
 
       <div className="flex flex-col lg:flex-row gap-6 items-start max-w-[1100px]">
-        <div className="w-90 shrink-0 bg-white rounded-xl border border-gray-200 p-5 flex flex-col gap-5">
+        <div className="max-w-[360px] shrink-0 bg-white rounded-xl border border-gray-200 p-5 flex flex-col gap-5">
           <div className="flex items-center gap-2 text-gray-700 font-semibold">
             <ClipboardList className="w-4 h-4" />
             <span>Project details</span>
@@ -92,7 +92,7 @@ const ProjectDetailsPage = () => {
                     avatarUrl={project.projectManager.avatarUrl}
                     name={project.projectManager.realName}
                   />
-                  <span className="text-sm font-medium text-gray-800">
+                  <span className="text-xs sm:text-sm font-medium text-gray-800">
                     {project.projectManager.realName}
                   </span>
                 </div>
@@ -138,7 +138,7 @@ const ProjectDetailsPage = () => {
                 )}
               </div>
               <div className="flex flex-col gap-1">
-                <h1 className="text-xl font-bold text-gray-900">{project.name}</h1>
+                <h1 className="text-sm sm:text-xl font-bold text-gray-900">{project.name}</h1>
                 <ProjectStatusBadge status={project.status} />
               </div>
             </div>
