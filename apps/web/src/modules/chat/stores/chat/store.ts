@@ -58,6 +58,11 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   setCurrentMessages: messages => set({ currentMessages: messages }),
 
   setCurrentChatId: chatId => {
+    const prev = get().currentChatId;
+    if (prev && prev !== chatId) {
+      socketService.unsubscribeFromChat(prev);
+    }
+
     if (chatId) get().subscribeToChat(chatId);
     set({ currentChatId: chatId });
   },

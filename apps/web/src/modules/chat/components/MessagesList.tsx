@@ -11,20 +11,28 @@ import {
   useCurrentMessagesSelector,
   useSetCurrentChatSelector,
   useSetCurrentMessagesSelector,
+  useSendMessageSelector,
 } from '../stores/chat/selectors';
 
 interface MessagesListProps {
   onSend: (msg: string) => void;
 }
 
-export const MessagesList: React.FC<MessagesListProps> = ({ onSend }) => {
+export const MessagesList: React.FC<MessagesListProps> = () => {
   const currentChat = useCurrentChatSelector();
   const messages = useCurrentMessagesSelector();
   const setCurrentChat = useSetCurrentChatSelector();
   const setMessages = useSetCurrentMessagesSelector();
+  const sendMessage = useSendMessageSelector();
   const createChat = useCreateChat();
   const { data } = useGetChatMessages(currentChat);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!currentChat) {
+      setMessages([]);
+    }
+  }, [currentChat, setMessages]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -34,27 +42,23 @@ export const MessagesList: React.FC<MessagesListProps> = ({ onSend }) => {
     if (data) setMessages(data);
   }, [data, setMessages]);
 
-  const handleCreateChat = async () => {
+  const handleCreateChat = async (suggestion: string) => {
     const chatId = await createChat.mutateAsync();
     setCurrentChat(chatId);
+    setMessages([]);
+
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    sendMessage(chatId, suggestion);
   };
 
-  if (!currentChat) {
-    return (
-      <div className="h-full flex flex-col items-center justify-center gap-4 text-muted-foreground">
-        <p>Choose or create a chat to start</p>
-        <Button onClick={handleCreateChat}>Create a new chat</Button>
-      </div>
-    );
-  }
+  const suggestions = [
+    'Find React developers',
+    'Who is available this week?',
+    'Find available backend developers',
+  ];
 
-  if (messages.length === 0) {
-    const suggestions = [
-      'Find React developers',
-      'Who is available this week?',
-      'Find available backend developers',
-    ];
-
+  if (!currentChat || messages.length === 0) {
     return (
       <div className="h-full flex flex-col items-center justify-center gap-6 text-center px-6">
         <div className="text-muted-foreground space-y-2">
@@ -68,8 +72,8 @@ export const MessagesList: React.FC<MessagesListProps> = ({ onSend }) => {
               key={suggestion}
               variant="outline"
               className="justify-start text-left"
-              onClick={() => {
-                onSend(suggestion);
+              onClick={async () => {
+                await handleCreateChat(suggestion);
               }}
             >
               {suggestion}

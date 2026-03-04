@@ -1,8 +1,9 @@
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, Trash2 } from 'lucide-react';
 import { Separator } from '@/shared/components/ui/separator';
 import { Button } from '@/shared/components/ui/button';
 import { useChatListQuery } from '../hooks/useChatListQuery';
 import { useCreateChat } from '../hooks/useCreateChat';
+import { useDeleteChat } from '../hooks/useDeleteChat';
 import { useSetCurrentChatSelector } from '../stores/chat/selectors';
 import type { Chat } from '../types/core';
 
@@ -10,12 +11,17 @@ export const ChatList = () => {
   const { data, isLoading } = useChatListQuery();
   const setCurrentChat = useSetCurrentChatSelector();
   const createChat = useCreateChat();
+  const deleteChat = useDeleteChat();
 
   const handleSelectChat = (chat: Chat) => setCurrentChat(chat.id);
 
   const handleCreateChat = async () => {
     const chatId = await createChat.mutateAsync();
     setCurrentChat(chatId);
+  };
+
+  const handleDeleteChat = (chatId: string) => {
+    deleteChat.mutate(chatId);
   };
 
   return (
@@ -41,12 +47,23 @@ export const ChatList = () => {
       ) : (
         <div className="flex flex-col gap-1 overflow-y-auto">
           {data?.map(chat => (
-            <button
-              onClick={() => handleSelectChat(chat)}
-              className="text-left text-sm truncate flex-1 cursor-pointer hover:bg-gray-100 px-2 py-2 rounded-sm"
+            <div
+              key={chat.id}
+              className="relative flex justify-between items-center group hover:bg-gray-100 rounded-sm"
             >
-              {chat.title || 'New Chat'}
-            </button>
+              <button
+                onClick={() => handleSelectChat(chat)}
+                className="text-left text-sm truncate flex-1 cursor-pointer px-2 py-2 rounded-sm"
+              >
+                {chat.title || 'New Chat'}
+              </button>
+
+              <Trash2
+                onClick={() => handleDeleteChat(chat.id)}
+                size={16}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 opacity-0 group-hover:opacity-100 cursor-pointer hover:text-gray-700 transition-opacity"
+              />
+            </div>
           ))}
         </div>
       )}

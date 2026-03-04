@@ -99,6 +99,18 @@ export class ChatService {
     });
   }
 
+  async deleteChat(chatId: string): Promise<void> {
+    const chat = await this.prisma.chat.findUnique({
+      where: { id: chatId },
+    });
+    if (!chat) throw new NotFoundException('Chat not found');
+
+    await this.prisma.$transaction([
+      this.prisma.chatMessage.deleteMany({ where: { chatId } }),
+      this.prisma.chat.delete({ where: { id: chatId } }),
+    ]);
+  }
+
   private async generateResponseFromAI({ chatId, messages, createdAt, messageId }) {
     const result = streamText({
       model: openai(this.MODEL),
@@ -113,6 +125,11 @@ export class ChatService {
     let finalText = '';
 
     for await (const part of result.fullStream) {
+      const chat = await this.prisma.chat.findUnique({ where: { id: chatId } });
+      if (!chat) {
+        break;
+      }
+
       if (part.type === 'text-delta') {
         finalText += part.text;
 
@@ -135,6 +152,9 @@ export class ChatService {
         console.log(`✅ Tool result: ${part.toolName}`, part.output);
       }
     }
+
+    const chatStillExists = await this.prisma.chat.findUnique({ where: { id: chatId } });
+    if (!chatStillExists) return;
 
     await this.prisma.chatMessage.create({
       data: { id: messageId, chatId, role: MessageRole.assistant, content: finalText },

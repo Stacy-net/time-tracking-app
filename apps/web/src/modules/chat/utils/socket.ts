@@ -31,6 +31,11 @@ class SocketService {
     this.socket?.emit('subscribe', chatId);
   }
 
+  unsubscribeFromChat(chatId: string) {
+    this.messageCallbacks.delete(chatId);
+    this.socket?.emit('unsubscribe', chatId);
+  }
+
   disconnect() {
     this.socket?.disconnect();
     this.socket = null;

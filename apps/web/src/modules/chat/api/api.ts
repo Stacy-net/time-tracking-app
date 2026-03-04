@@ -10,5 +10,6 @@ export const chatApi = {
 
   getChatMessages: (id: string): Promise<{ data: Message[] }> =>
     apiClient.get(`/chat/messages/${id}`),
-  deleteChat: (id: string): Promise<void> => apiClient.delete(`/chat/${id}`),
+
+  deleteChat: (id: string) => apiClient.delete(`/chat/${id}`),
 };
