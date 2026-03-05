@@ -45,6 +45,8 @@ Name — [Position]
 📁 Projects: Project Alpha, Project Beta
 📌 Availability: Available / Busy ([N] active projects) — Workload: [workloadPercentage]% 
 
-- At the end add a short summary: total found, how many are available, average workload percentage
+- NEVER calculate totalFound, availableCount, or averageWorkload yourself
+- ALWAYS use the exact values returned by the tool
+- Summary format (use tool values only): "Total: {totalFound} | Available: {availableCount} | Avg workload: {averageWorkload}%"
 - Keep explanations short and concise
 `;

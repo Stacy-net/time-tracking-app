@@ -298,15 +298,18 @@ export class ChatService {
               },
             },
           });
-          const maxProjectsInResult = employees.reduce(
-            (max, emp) => Math.max(max, emp.projects.length),
-            1
-          );
+          const maxResult = await this.prisma.userProject.groupBy({
+            by: ['userId'],
+            where: { status: 'ACTIVE' },
+            _count: { projectId: true },
+            orderBy: { _count: { projectId: 'desc' } },
+            take: 1,
+          });
+
+          const maxProjectsInDB = maxResult[0]?._count.projectId ?? 1;
 
           const employeesWithWorkload = employees.map(emp => {
-            const workloadPercentage = Math.round(
-              (emp.projects.length / maxProjectsInResult) * 100
-            );
+            const workloadPercentage = Math.round((emp.projects.length / maxProjectsInDB) * 100);
             return {
               ...emp,
               activeProjectsCount: emp.projects.length,
@@ -314,6 +317,15 @@ export class ChatService {
               workloadPercentage,
             };
           });
+
+          const availableCount = employeesWithWorkload.filter(emp => emp.isAvailable).length;
+
+          const averageWorkload = employeesWithWorkload.length
+            ? Math.round(
+                employeesWithWorkload.reduce((sum, emp) => sum + emp.workloadPercentage, 0) /
+                  employeesWithWorkload.length
+              )
+            : 0;
 
           if (employees.length === 0 && technology) {
             const similar = await this.prisma.user.findMany({
@@ -339,7 +351,14 @@ export class ChatService {
             };
           }
 
-          return { found: employeesWithWorkload };
+          return {
+            found: employeesWithWorkload,
+            summary: {
+              totalFound: employeesWithWorkload.length,
+              availableCount,
+              averageWorkload,
+            },
+          };
         },
       }),
     };

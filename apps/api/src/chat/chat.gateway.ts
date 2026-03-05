@@ -1,7 +1,11 @@
+import { UseGuards } from '@nestjs/common';
 import { WebSocketGateway, SubscribeMessage, WebSocketServer } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { EmitMessage } from './types/emit-message.type';
+import { WsJwtGuard } from '../auth/guards/ws-jwt.guard';
+import { PrismaService } from '@time-tracking-app/database';
 
+@UseGuards(WsJwtGuard)
 @WebSocketGateway({ namespace: 'chat', cors: { origin: '*' } })
 export class ChatGateway {
   @WebSocketServer()
@@ -9,7 +13,15 @@ export class ChatGateway {
 
   private chatRooms: Map<string, Set<string>> = new Map();
 
+  constructor(private readonly prisma: PrismaService) {}
+
   handleConnection(client: Socket) {
+    const token = client.handshake.auth?.token ?? client.handshake.query?.token;
+    if (!token) {
+      console.warn(`Client ${client.id} connected without token — disconnecting`);
+      client.disconnect();
+      return;
+    }
     console.log('Client connected:', client.id);
   }
 
@@ -23,7 +35,20 @@ export class ChatGateway {
   }
 
   @SubscribeMessage('subscribe')
-  subscribe(client: Socket, chatId: string) {
+  async subscribe(client: Socket, chatId: string) {
+    const userId = client.data.user?.id;
+
+    if (!userId) {
+      client.emit('error', { message: 'Unauthorized' });
+      return;
+    }
+
+    const chat = await this.prisma.chat.findUnique({ where: { id: chatId } });
+    if (!chat || chat.userId !== userId) {
+      client.emit('error', { message: 'Access denied' });
+      return;
+    }
+
     if (!this.chatRooms.has(chatId)) {
       this.chatRooms.set(chatId, new Set());
     }
