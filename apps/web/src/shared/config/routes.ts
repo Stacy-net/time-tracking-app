@@ -3,6 +3,7 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
   MANAGER: {
     DASHBOARD: '/manager/dashboard',
+    AI_ASSISTANT: '/ai-assistant',
   },
   PROJECTS: '/projects',
   PROJECT_DETAILS: '/projects/:id',

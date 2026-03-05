@@ -1,0 +1,122 @@
+import { useEffect, useRef } from 'react';
+import Markdown from 'react-markdown';
+import { LoaderCircle } from 'lucide-react';
+import { cn } from '@/shared/lib/utils';
+import { MessageRole } from '../types/core';
+import { Button } from '@/shared/components/ui/button';
+import { useCreateChat } from '../hooks/useCreateChat';
+import { useGetChatMessages } from '../hooks/useGetChatMessages';
+import {
+  useCurrentChatSelector,
+  useCurrentMessagesSelector,
+  useSetCurrentChatSelector,
+  useSetCurrentMessagesSelector,
+  useSendMessageSelector,
+} from '../stores/chat/selectors';
+
+interface MessagesListProps {
+  onSend: (msg: string) => void;
+}
+
+export const MessagesList: React.FC<MessagesListProps> = () => {
+  const currentChat = useCurrentChatSelector();
+  const messages = useCurrentMessagesSelector();
+  const setCurrentChat = useSetCurrentChatSelector();
+  const setMessages = useSetCurrentMessagesSelector();
+  const sendMessage = useSendMessageSelector();
+  const createChat = useCreateChat();
+  const { data } = useGetChatMessages(currentChat);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!currentChat) {
+      setMessages([]);
+    }
+  }, [currentChat, setMessages]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  useEffect(() => {
+    if (data) setMessages(data);
+  }, [data, setMessages]);
+
+  const handleCreateChat = async (suggestion: string) => {
+    const chatId = await createChat.mutateAsync();
+    setCurrentChat(chatId);
+    setMessages([]);
+
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    sendMessage(chatId, suggestion);
+  };
+
+  const suggestions = [
+    'Find React developers',
+    'Who is available this week?',
+    'Find available backend developers',
+  ];
+
+  if (!currentChat || messages.length === 0) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center gap-6 text-center px-6">
+        <div className="text-muted-foreground space-y-2">
+          <p className="text-lg font-medium">How can I help you today? 🤖</p>
+          <p className="text-sm">Try one of the suggested queries below:</p>
+        </div>
+
+        <div className="flex justify-center flex-col xlg:flex-row gap-3 w-full max-w-md cursor-pointer">
+          {suggestions.map(suggestion => (
+            <Button
+              key={suggestion}
+              variant="outline"
+              className="justify-start text-left"
+              onClick={async () => {
+                await handleCreateChat(suggestion);
+              }}
+            >
+              {suggestion}
+            </Button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full overflow-y-auto flex flex-col gap-4 p-4">
+      {messages.map(message => (
+        <div
+          key={message.id}
+          className={cn(
+            'max-w-[80%] rounded-lg px-4 py-2',
+            message.role === MessageRole.USER
+              ? 'ml-auto bg-primary text-primary-foreground'
+              : 'mr-auto bg-gray-100 text-gray-900'
+          )}
+        >
+          {message.isStreaming && !message.content && (
+            <LoaderCircle className="animate-spin size-4" />
+          )}
+
+          {message.role === MessageRole.USER && (
+            <p className="whitespace-pre-wrap">{message.content}</p>
+          )}
+
+          {message.role === MessageRole.ASSISTANT && (
+            <div className="flex flex-col gap-2">
+              {message.content.split('\n\n').map((block, i) => (
+                <div key={i} className="p-2 ">
+                  <Markdown>{block}</Markdown>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+
+      <div ref={bottomRef} />
+    </div>
+  );
+};
