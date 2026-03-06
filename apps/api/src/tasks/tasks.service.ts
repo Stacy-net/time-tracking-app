@@ -66,6 +66,5 @@ export class TasksService {
     }
 
     this.logger.log(`Нагадування було відправлено на пошту працівнику "${name}" [id: ${user.id}]`);
-    // await this.mailService.sendReminder(user.email, name);
   }
 }
