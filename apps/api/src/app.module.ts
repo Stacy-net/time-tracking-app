@@ -6,9 +6,19 @@ import { PrismaModule } from '@time-tracking-app/database';
 import { AuthModule } from './auth/auth.module';
 import { ProjectsModule } from './projects/projects.module';
 import { ChatModule } from './chat/chat.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { TasksModule } from './tasks/tasks.module';
 
 @Module({
-  imports: [ConfigModule.forRoot(), PrismaModule, AuthModule, ProjectsModule, ChatModule],
+  imports: [
+    ConfigModule.forRoot(),
+    ScheduleModule.forRoot(),
+    PrismaModule,
+    AuthModule,
+    ProjectsModule,
+    ChatModule,
+    TasksModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
