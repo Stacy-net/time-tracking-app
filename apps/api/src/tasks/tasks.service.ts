@@ -65,6 +65,6 @@ export class TasksService {
       throw new Error('invalid email');
     }
 
-    this.logger.log(`Нагадування було відправлено на пошту працівнику "${name}" [id: ${user.id}]`);
+    this.logger.log(`Reminder was sent to employee "${name}" [id: ${user.id}]`);
   }
 }
