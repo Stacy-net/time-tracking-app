@@ -47,6 +47,8 @@ model User {
   refreshTokens   RefreshToken[]  
   avatarUrl       String?        @map("avatar_url")
 
+  timeFrames      TimeFrame[] 
+
   @@map("user")
 }
 
@@ -75,6 +77,7 @@ model Project {
   projectManager User?         @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
   users          UserProject[]
   technologies   Technology[] 
+  timeFrames     TimeFrame[] 
 
   @@map("project")
 }
@@ -190,3 +193,21 @@ model ChatMessage {
 
   @@map("chat_message")
 }
+
+
+model TimeFrame {
+  id          String    @id @default(cuid())
+  user        User      @relation(fields: [userId], references: [id])
+  userId      String
+  project     Project   @relation(fields: [projectId], references: [id])
+  projectId   String
+  date        DateTime  @db.Date 
+  hours       Decimal   @db.Decimal(4, 2)
+  description String
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId, date])
+}
+

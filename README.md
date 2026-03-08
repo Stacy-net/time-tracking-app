@@ -93,6 +93,47 @@ cd apps/api
 pnpm start:prod
 ```
 
+### Business Rules of timeframes
+
+- Multiple entries per day are allowed (across different projects or multiple sessions on the same project)
+- Total hours per user per day cannot exceed 24h — validated on every create and update
+- Entries can be logged for past dates
+- Each entry requires a description of completed work
+- User must be assigned to the project (`UserProject.status = ACTIVE`) to log hours
+
+### 24h Validation
+
+On every create/update the service aggregates existing hours for the user on that date (excluding the current entry on update) and rejects if the new total would exceed 24:
+
+```
+existingHours = SUM(hours) WHERE userId = X AND date = D AND id != currentEntryId
+if (existingHours + newHours > 24) → 400 Bad Request
+```
+
+### API Endpoints
+
+| Method   | Endpoint                                             | Description                                      |
+| -------- | ---------------------------------------------------- | ------------------------------------------------ |
+| `POST`   | `/timeframes`                                        | Create new entry                                 |
+| `GET`    | `/timeframes`                                        | Get my entries (`?from=`, `?to=`, `?projectId=`) |
+| `GET`    | `/timeframes/:id`                                    | Get single entry                                 |
+| `GET`    | `/timeframes/daily-summary?date=`                    | Total hours + remaining for a day                |
+| `PATCH`  | `/timeframes/:id`                                    | Update hours or description                      |
+| `DELETE` | `/timeframes/:id`                                    | Delete entry                                     |
+| `GET`    | `/timeframes/manager/:userId`                        | Manager: view entries for a user                 |
+| `GET`    | `/timeframes/manager/:userId/missing-days?from=&to=` | Manager: find days with no logged hours          |
+
+### Example Entry
+
+```json
+{
+  "projectId": "uuid",
+  "date": "2026-02-02",
+  "hours": 4,
+  "description": "Fixed login button layout on mobile, added unit tests"
+}
+```
+
 ## 📚 Learn More
 
 - [Turborepo Documentation](https://turbo.build/repo/docs)
