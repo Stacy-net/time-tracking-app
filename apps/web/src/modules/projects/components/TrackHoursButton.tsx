@@ -27,7 +27,7 @@ const TrackHoursButton = ({ status, onClick }: TrackHoursButtonProps) => {
             onClick={onClick}
             className={`flex items-center gap-1 px-2 py-2 rounded-md text-xs sm:text-sm font-medium transition-colors ${
               trackingAvailable
-                ? 'bg-green-600 text-white hover:bg-green-700'
+                ? 'bg-brand text-white hover:bg-brand-dark'
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed'
             }`}
           >
