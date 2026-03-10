@@ -1,0 +1,94 @@
+import {
+  format,
+  startOfMonth,
+  endOfMonth,
+  eachDayOfInterval,
+  startOfWeek,
+  endOfWeek,
+  isSameMonth,
+  isSameDay,
+  isToday,
+} from 'date-fns';
+import type { TimeframeEntry } from '../types/timeframe.types';
+
+interface CalendarProps {
+  currentDate: Date;
+  selectedDate: Date;
+  entries: TimeframeEntry[];
+  onDayClick: (date: Date) => void;
+}
+
+function getDotColor(hours: number): string | null {
+  if (hours === 0) return null;
+  if (hours < 8) return 'bg-yellow-400';
+  if (hours <= 9) return 'bg-green-500';
+  return 'bg-red-500';
+}
+
+export default function Calendar({
+  currentDate,
+  selectedDate,
+  entries,
+  onDayClick,
+}: CalendarProps) {
+  const monthStart = startOfMonth(currentDate);
+  const monthEnd = endOfMonth(currentDate);
+  const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 }); // починаємо з понеділка
+  const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
+  const calendarDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
+
+  const hoursPerDay: Record<string, number> = {};
+  entries.forEach(entry => {
+    const key = entry.date.split('T')[0]; // '2026-02-10'
+    hoursPerDay[key] = (hoursPerDay[key] ?? 0) + Number(entry.hours);
+  });
+
+  return (
+    <div className="bg-white rounded-sm border border-gray-200 p-4 w-64">
+      <h3 className="text-sm font-semibold text-gray-700 mb-3 text-center">
+        {format(currentDate, 'MMMM yyyy')}
+      </h3>
+
+      <div className="grid grid-cols-7 mb-1">
+        {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(day => (
+          <div key={day} className="text-center text-xs text-gray-400 font-medium py-1">
+            {day}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-y-1">
+        {calendarDays.map(day => {
+          const dateKey = format(day, 'yyyy-MM-dd');
+          const hours = hoursPerDay[dateKey] ?? 0;
+          const dotColor = getDotColor(hours);
+          const isCurrentMonth = isSameMonth(day, currentDate);
+          const isSelected = isSameDay(day, selectedDate);
+          const isTodayDate = isToday(day);
+
+          return (
+            <button
+              key={dateKey}
+              onClick={() => onDayClick(day)}
+              className={`
+                relative flex flex-col items-center justify-center 
+                w-8 h-8 mx-auto rounded-full text-xs transition-colors
+                ${!isCurrentMonth ? 'text-gray-300' : 'text-gray-700 hover:bg-gray-200'}
+                ${isSelected ? 'bg-brand text-white' : ''}
+                ${isTodayDate && !isSelected ? 'font-bold border border-brand' : ''}
+              `}
+            >
+              {format(day, 'd')}
+
+              {dotColor && isCurrentMonth && (
+                <span
+                  className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${dotColor}`}
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
