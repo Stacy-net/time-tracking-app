@@ -7,6 +7,7 @@ import {
   SquareChartGantt,
   Bot,
   ClockCheck,
+  ClockPlus,
   X,
 } from 'lucide-react';
 import { api } from '@/shared/api/axios';
@@ -32,6 +33,7 @@ const Sidebar = ({ onClose }: SidebarProps) => {
   const navItems: NavItem[] = [
     { label: 'Dashboard', to: ROUTES.DASHBOARD, icon: <LayoutDashboard className="w-4 h-4" /> },
     { label: 'My projects', to: ROUTES.PROJECTS, icon: <SquareChartGantt className="w-4 h-4" /> },
+    { label: 'My Tracker', to: ROUTES.TRACKER, icon: <ClockPlus className="w-4 h-4" /> },
   ];
 
   if (user?.role === 'MANAGER') {
@@ -59,7 +61,7 @@ const Sidebar = ({ onClose }: SidebarProps) => {
   };
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-screen">
+    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0">
       <div className="flex items-center justify-between p-6 border-b border-gray-200">
         <div className="flex items-center">
           <ClockCheck className="w-6 h-6 text-gray-600 inline mr-2" />
