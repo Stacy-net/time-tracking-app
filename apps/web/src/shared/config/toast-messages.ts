@@ -31,4 +31,26 @@ export const TOAST_MESSAGES = {
       description: 'Could not send your message. Please try again.',
     },
   },
+  TRACKER: {
+    ENTRY_CREATED: {
+      title: 'Entry saved',
+      description: 'Your hours have been tracked successfully',
+    },
+    ENTRY_UPDATED: {
+      title: 'Entry updated',
+      description: 'Your entry has been updated successfully',
+    },
+    ENTRY_DELETED: {
+      title: 'Entry deleted',
+      description: 'Your entry has been deleted successfully',
+    },
+    SAVE_FAILED: {
+      title: 'Save failed',
+      description: 'Could not save your entry. Please try again.',
+    },
+    DELETE_FAILED: {
+      title: 'Delete failed',
+      description: 'Could not delete your entry. Please try again.',
+    },
+  },
 } as const;
