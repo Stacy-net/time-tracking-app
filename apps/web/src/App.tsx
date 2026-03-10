@@ -13,6 +13,7 @@ import MyProjectsPage from './modules/projects/pages/MyProjectsPage';
 import AppLayout from './shared/layouts/AppLayout';
 import ProjectDetailsPage from './modules/projects/pages/ProjectDetailsPage';
 import { AiAssistantPage } from './modules/chat/pages/AiAssistantPage';
+import TrackerPage from './modules/tracker/pages/TrackerPage';
 
 export function App() {
   const { isLoading } = useInitAuth();
@@ -39,6 +40,7 @@ export function App() {
             <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
             <Route path={ROUTES.PROJECTS} element={<MyProjectsPage />} />
             <Route path={ROUTES.PROJECT_DETAILS} element={<ProjectDetailsPage />} />
+            <Route path={ROUTES.TRACKER} element={<TrackerPage />} />
 
             <Route element={<ManagerLayout />}>
               <Route path={ROUTES.MANAGER.DASHBOARD} element={<ManagerDashboardPage />} />
