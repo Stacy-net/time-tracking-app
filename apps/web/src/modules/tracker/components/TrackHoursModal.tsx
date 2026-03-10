@@ -73,7 +73,7 @@ export default function TrackHoursModal({
 
   return (
     <Dialog open={open} onOpenChange={isOpen => !isOpen && onClose()}>
-      <DialogContent showCloseButton={false} className="rounded-2xl">
+      <DialogContent showCloseButton={false} className="rounded-sm">
         <DialogHeader className="border-b border-gray-200 pb-4">
           <div className="flex items-start justify-between">
             <div>
