@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import {
   format,
   startOfMonth,
@@ -8,7 +9,10 @@ import {
   isSameMonth,
   isSameDay,
   isToday,
+  subMonths,
+  addMonths,
 } from 'date-fns';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { TimeframeEntry } from '../types/timeframe.types';
 
 interface CalendarProps {
@@ -36,6 +40,7 @@ export default function Calendar({
   const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 }); // починаємо з понеділка
   const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
   const calendarDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
+  const [displayMonth, setDisplayMonth] = useState(currentDate);
 
   const hoursPerDay: Record<string, number> = {};
   entries.forEach(entry => {
@@ -43,11 +48,32 @@ export default function Calendar({
     hoursPerDay[key] = (hoursPerDay[key] ?? 0) + Number(entry.hours);
   });
 
+  useEffect(() => {
+    setDisplayMonth(currentDate);
+  }, [currentDate]);
+
   return (
     <div className="bg-white rounded-sm border border-gray-200 p-4 w-64">
-      <h3 className="text-sm font-semibold text-gray-700 mb-3 text-center">
-        {format(currentDate, 'MMMM yyyy')}
-      </h3>
+      <div className="flex items-center justify-between mb-3 py-3 pt-0 border-b border-gray-100">
+        <h3 className="text-sm  font-semibold text-gray-700 text-center">
+          {format(displayMonth, 'MMMM yyyy')}
+        </h3>
+
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setDisplayMonth(m => subMonths(m, 1))}
+            className="p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer border"
+          >
+            <ChevronLeft className="w-4 h-4 text-gray-500" />
+          </button>
+          <button
+            onClick={() => setDisplayMonth(m => addMonths(m, 1))}
+            className="p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer  border"
+          >
+            <ChevronRight className="w-4 h-4 text-gray-500" />
+          </button>
+        </div>
+      </div>
 
       <div className="grid grid-cols-7 mb-1">
         {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(day => (

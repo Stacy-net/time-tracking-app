@@ -119,43 +119,47 @@ export default function WeeklyTrackerPage() {
   };
 
   return (
-    <div className="p-4 pt-10 lg:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setWeekOffset(w => w - 1)}
-            className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
-          >
-            <ChevronLeft className="w-5 h-5 text-gray-600" />
-          </button>
-
-          <h1 className="text-base md:text-lg font-semibold text-gray-800">
-            {format(weekStart, 'MMMM d')}–{format(weekEnd, 'd, yyyy')}
-          </h1>
-
-          <button
-            onClick={() => setWeekOffset(w => w + 1)}
-            className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
-          >
-            <ChevronRight className="w-5 h-5 text-gray-600" />
-          </button>
-
-          <button
-            onClick={() => setCalendarOpen(true)}
-            className="md:hidden p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer ml-1"
-          >
-            <CalendarIcon className="w-5 h-5 text-gray-600" />
-          </button>
-        </div>
-
-        <span className="text-sm text-gray-500 font-medium">
-          Total for the week:{' '}
-          <span className="text-gray-700 font-bold">{totalWeekHours.toFixed(1)}h</span>
-        </span>
-      </div>
-
+    <div className="p-4 pt-15 lg:p-6">
+      <h2 className="font-semibold text-lg">My Weekly Tracker</h2>
+      <p className="text-gray-400 text-sm border-b border-gray-100 pb-2 mb-4">
+        Here you can see your work week. Add your worked hours each day and easily track your
+        productivity.
+      </p>
       <div className="flex gap-6">
         <div className="flex-1 min-w-0 flex flex-col gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setWeekOffset(w => w - 1)}
+                className="p-1.5 rounded-sm hover:bg-gray-100 transition-colors cursor-pointer  border"
+              >
+                <ChevronLeft className="w-5 h-5 text-gray-600" />
+              </button>
+
+              <h1 className="text-base md:text-md font-semibold text-gray-800">
+                {format(weekStart, 'MMMM d')}–{format(weekEnd, 'd, yyyy')}
+              </h1>
+
+              <button
+                onClick={() => setWeekOffset(w => w + 1)}
+                className="p-1.5 rounded-sm hover:bg-gray-100 transition-colors cursor-pointer  border"
+              >
+                <ChevronRight className="w-5 h-5 text-gray-600" />
+              </button>
+
+              <button
+                onClick={() => setCalendarOpen(true)}
+                className="md:hidden p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer ml-1"
+              >
+                <CalendarIcon className="w-5 h-5 text-gray-600" />
+              </button>
+            </div>
+
+            <span className="text-sm text-gray-500 font-medium">
+              Total for the week:{' '}
+              <span className="text-gray-700 font-bold">{totalWeekHours.toFixed(1)}h</span>
+            </span>
+          </div>
           {weekDays.map(day => (
             <DayBlock
               key={format(day, 'yyyy-MM-dd')}
