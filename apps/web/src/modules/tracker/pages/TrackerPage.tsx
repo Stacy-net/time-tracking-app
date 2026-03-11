@@ -150,7 +150,9 @@ export default function WeeklyTrackerPage() {
               </button>
 
               <h1 className="text-base md:text-md font-semibold text-gray-800">
-                {format(weekStart, 'MMMM d')}–{format(weekEnd, 'd, yyyy')}
+                {weekStart.getMonth() === weekEnd.getMonth()
+                  ? `${format(weekStart, 'MMMM d')} – ${format(weekEnd, 'd, yyyy')}`
+                  : `${format(weekStart, 'MMM d')} – ${format(weekEnd, 'MMM d, yyyy')}`}
               </h1>
 
               <button
