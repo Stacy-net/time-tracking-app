@@ -15,6 +15,7 @@ export interface CreateTimeframeDto {
 }
 
 export interface UpdateTimeframeDto {
+  projectId: string;
   hours?: number;
   description?: string;
 }

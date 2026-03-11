@@ -69,7 +69,10 @@ export default function WeeklyTrackerPage() {
   const handleModalSubmit = (data: FormValues) => {
     if (editingEntry) {
       updateEntry(
-        { id: editingEntry.id, dto: { hours: data.hours, description: data.description } },
+        {
+          id: editingEntry.id,
+          dto: { projectId: data.projectId, hours: data.hours, description: data.description },
+        },
         {
           onSuccess: () => {
             setModalOpen(false);
