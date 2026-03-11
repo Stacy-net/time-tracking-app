@@ -23,6 +23,15 @@ export class TimeframeService {
     });
     if (!userProject) throw new ForbiddenException('You are not assigned to this project');
 
+    const inputDate = new Date(dto.date);
+    inputDate.setHours(0, 0, 0, 0);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (inputDate > today) {
+      throw new BadRequestException('Cannot track hours for future dates');
+    }
+
     await this.validateDailyLimit(userId, date, hours);
 
     return this.prisma.timeFrame.create({

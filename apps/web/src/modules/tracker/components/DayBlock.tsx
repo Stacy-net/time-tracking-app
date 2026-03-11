@@ -1,4 +1,4 @@
-import { format, isToday, isWeekend } from 'date-fns';
+import { format, isToday, isWeekend, isAfter, startOfDay } from 'date-fns';
 import { PencilLine, Trash2, Clock } from 'lucide-react';
 import type { TimeframeEntry } from '../types/timeframe.types';
 
@@ -14,6 +14,8 @@ export default function DayBlock({ date, entries, onTrack, onEdit, onDelete }: D
   const totalHours = entries.reduce((sum, e) => sum + Number(e.hours), 0);
   const isWeekendDay = isWeekend(date);
   const isTodayDate = isToday(date);
+
+  const isFutureDay = isAfter(startOfDay(date), startOfDay(new Date()));
 
   const emptyMessage = isWeekendDay
     ? 'If needed, add your working hours. Thank you for your time and contribution!'
@@ -38,7 +40,13 @@ export default function DayBlock({ date, entries, onTrack, onEdit, onDelete }: D
 
         <button
           onClick={() => onTrack(date)}
-          className="flex items-center bg-brand hover:bg-brand-dark gap-1.5 px-3 py-2 rounded-sm text-white text-xs font-medium transition-colors cursor-pointer"
+          disabled={isFutureDay}
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-sm text-xs font-medium transition-colors
+          ${
+            isFutureDay
+              ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+              : 'bg-brand hover:brightness-90 text-white cursor-pointer'
+          }`}
         >
           <Clock className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Track hours</span>
@@ -71,12 +79,14 @@ export default function DayBlock({ date, entries, onTrack, onEdit, onDelete }: D
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => onEdit(entry)}
+                    disabled={isFutureDay}
                     className="p-1.5 text-gray-400 hover:text-blue-500 transition-colors cursor-pointer rounded-md hover:bg-blue-50"
                   >
                     <PencilLine className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => onDelete(entry)}
+                    disabled={isFutureDay}
                     className="p-1.5 text-gray-400 hover:text-red-500 transition-colors cursor-pointer rounded-md hover:bg-red-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
