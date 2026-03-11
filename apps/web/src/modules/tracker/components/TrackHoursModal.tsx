@@ -152,9 +152,11 @@ export default function TrackHoursModal({
             <Textarea
               placeholder="Describe the work done"
               rows={4}
-              className={errors.description ? 'border-red-500' : ''}
+              maxLength={300}
+              className={`resize-none break-all ${errors.description ? 'border-red-500' : ''}`}
               {...register('description', {
                 required: 'Add a comment',
+                maxLength: { value: 300, message: 'Comment is too long (max 300 characters)' },
               })}
             />
             {errors.description && (
