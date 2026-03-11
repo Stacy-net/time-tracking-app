@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { timeframeApi } from '../api/timeframe.api';
 import type { UpdateTimeframeDto } from '../types/timeframe.types';
 
-export const useUpdateTimeframe = (weekKey: [string, string]) => {
+export const useUpdateTimeframe = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -10,7 +10,7 @@ export const useUpdateTimeframe = (weekKey: [string, string]) => {
       timeframeApi.update(id, dto),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ['timeframes', 'week', weekKey[0], weekKey[1]],
+        queryKey: ['timeframes'],
       });
     },
   });

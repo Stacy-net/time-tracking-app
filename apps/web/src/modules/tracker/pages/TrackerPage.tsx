@@ -1,7 +1,16 @@
 import { useState } from 'react';
-import { startOfWeek, endOfWeek, eachDayOfInterval, addWeeks, format, isSameDay } from 'date-fns';
+import {
+  startOfWeek,
+  endOfWeek,
+  eachDayOfInterval,
+  addWeeks,
+  format,
+  isSameDay,
+  startOfMonth,
+  endOfMonth,
+} from 'date-fns';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, X } from 'lucide-react';
-import { useWeekEntries } from '../hooks/useWeekEntries';
+import { useTimeframeEntries } from '../hooks/useTimeframeEntries';
 import { useCreateTimeframe } from '../hooks/useCreateTimeframe';
 import { useUpdateTimeframe } from '../hooks/useUpdateTimeframe';
 import { useDeleteTimeframe } from '../hooks/useDeleteTimeframe';
@@ -22,11 +31,12 @@ export default function WeeklyTrackerPage() {
   const weekStart = startOfWeek(baseDate, { weekStartsOn: 1 });
   const weekEnd = endOfWeek(baseDate, { weekStartsOn: 1 });
   const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
+
+  const monthStart = format(startOfMonth(baseDate), 'yyyy-MM-dd');
+  const monthEnd = format(endOfMonth(baseDate), 'yyyy-MM-dd');
   const { toast } = useToast();
 
-  const from = format(weekStart, 'yyyy-MM-dd');
-  const to = format(weekEnd, 'yyyy-MM-dd');
-  const weekKey: [string, string] = [from, to];
+  const { data: monthEntries = [] } = useTimeframeEntries(new Date(monthStart), new Date(monthEnd));
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -35,15 +45,15 @@ export default function WeeklyTrackerPage() {
   const [calendarSelectedDate, setCalendarSelectedDate] = useState<Date>(new Date());
   const [calendarOpen, setCalendarOpen] = useState(false);
 
-  const { data: entries = [] } = useWeekEntries(weekStart, weekEnd);
+  const { data: entries = [] } = useTimeframeEntries(weekStart, weekEnd);
   const { data: projects = [] } = useQuery({
     queryKey: ['my-projects'],
     queryFn: projectsApi.getMyProjects,
   });
 
-  const { mutate: createEntry, isPending: isCreating } = useCreateTimeframe(weekKey);
-  const { mutate: updateEntry, isPending: isUpdating } = useUpdateTimeframe(weekKey);
-  const { mutate: deleteEntry } = useDeleteTimeframe(weekKey);
+  const { mutate: createEntry, isPending: isCreating } = useCreateTimeframe();
+  const { mutate: updateEntry, isPending: isUpdating } = useUpdateTimeframe();
+  const { mutate: deleteEntry } = useDeleteTimeframe();
 
   const totalWeekHours = entries.reduce((sum, e) => sum + Number(e.hours), 0);
 
@@ -193,7 +203,7 @@ export default function WeeklyTrackerPage() {
               <Calendar
                 currentDate={baseDate}
                 selectedDate={calendarSelectedDate}
-                entries={entries}
+                entries={monthEntries}
                 onDayClick={date => {
                   handleCalendarDayClick(date);
                   setCalendarOpen(false);
@@ -207,7 +217,7 @@ export default function WeeklyTrackerPage() {
           <Calendar
             currentDate={baseDate}
             selectedDate={calendarSelectedDate}
-            entries={entries}
+            entries={monthEntries}
             onDayClick={handleCalendarDayClick}
           />
         </div>
