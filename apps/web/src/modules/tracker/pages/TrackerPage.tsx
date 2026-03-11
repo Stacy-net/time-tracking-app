@@ -73,7 +73,7 @@ export default function WeeklyTrackerPage() {
         {
           onSuccess: () => {
             setModalOpen(false);
-            toast(TOAST_MESSAGES.TRACKER.ENTRY_CREATED);
+            toast(TOAST_MESSAGES.TRACKER.ENTRY_UPDATED);
           },
           onError: () => toast({ variant: 'destructive', ...TOAST_MESSAGES.TRACKER.SAVE_FAILED }),
         }
@@ -102,9 +102,9 @@ export default function WeeklyTrackerPage() {
     deleteEntry(deletingEntry.id, {
       onSuccess: () => {
         setDeletingEntry(null);
-        toast(TOAST_MESSAGES.TRACKER.ENTRY_CREATED);
+        toast(TOAST_MESSAGES.TRACKER.ENTRY_DELETED);
       },
-      onError: () => toast({ variant: 'destructive', ...TOAST_MESSAGES.TRACKER.SAVE_FAILED }),
+      onError: () => toast({ variant: 'destructive', ...TOAST_MESSAGES.TRACKER.DELETE_FAILED }),
     });
   };
 
