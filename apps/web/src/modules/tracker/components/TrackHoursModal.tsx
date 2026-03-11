@@ -73,21 +73,13 @@ export default function TrackHoursModal({
 
   return (
     <Dialog open={open} onOpenChange={isOpen => !isOpen && onClose()}>
-      <DialogContent showCloseButton={false} className="rounded-sm">
+      <DialogContent className="rounded-sm">
         <DialogHeader className="border-b border-gray-200 pb-4">
-          <div className="flex items-start justify-between">
-            <div>
-              <DialogTitle className="text-lg font-bold text-gray-900">Track Hours</DialogTitle>
-              <DialogDescription className="text-sm text-gray-500 mt-0.5">
-                {format(date, 'EEEE')} | {format(date, 'd MMMM')}
-              </DialogDescription>
-            </div>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
-            >
-              ✕
-            </button>
+          <div className="flex flex-col justify-between">
+            <DialogTitle className="text-lg font-bold text-gray-900">Track Hours</DialogTitle>
+            <DialogDescription className="text-sm text-gray-500 mt-0.5">
+              {format(date, 'EEEE')} | {format(date, 'd MMMM')}
+            </DialogDescription>
           </div>
         </DialogHeader>
 
