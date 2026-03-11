@@ -35,12 +35,12 @@ export default function Calendar({
   entries,
   onDayClick,
 }: CalendarProps) {
-  const monthStart = startOfMonth(currentDate);
-  const monthEnd = endOfMonth(currentDate);
+  const [displayMonth, setDisplayMonth] = useState(currentDate);
+  const monthStart = startOfMonth(displayMonth);
+  const monthEnd = endOfMonth(displayMonth);
   const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 }); // починаємо з понеділка
   const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
   const calendarDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
-  const [displayMonth, setDisplayMonth] = useState(currentDate);
 
   const hoursPerDay: Record<string, number> = {};
   entries.forEach(entry => {
@@ -88,7 +88,7 @@ export default function Calendar({
           const dateKey = format(day, 'yyyy-MM-dd');
           const hours = hoursPerDay[dateKey] ?? 0;
           const dotColor = getDotColor(hours);
-          const isCurrentMonth = isSameMonth(day, currentDate);
+          const isCurrentMonth = isSameMonth(day, displayMonth);
           const isSelected = isSameDay(day, selectedDate);
           const isTodayDate = isToday(day);
 
