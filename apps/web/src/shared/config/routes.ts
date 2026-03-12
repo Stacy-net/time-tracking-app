@@ -7,4 +7,5 @@ export const ROUTES = {
   },
   PROJECTS: '/projects',
   PROJECT_DETAILS: '/projects/:id',
+  TRACKER: '/tracker',
 } as const;

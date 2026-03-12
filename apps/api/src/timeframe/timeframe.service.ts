@@ -23,6 +23,15 @@ export class TimeframeService {
     });
     if (!userProject) throw new ForbiddenException('You are not assigned to this project');
 
+    const inputDate = new Date(dto.date);
+    inputDate.setHours(0, 0, 0, 0);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (inputDate > today) {
+      throw new BadRequestException('Cannot track hours for future dates');
+    }
+
     await this.validateDailyLimit(userId, date, hours);
 
     return this.prisma.timeFrame.create({
@@ -126,6 +135,13 @@ export class TimeframeService {
     if (!timeframe) throw new NotFoundException('Timeframe not found');
     if (timeframe.userId !== userId) throw new ForbiddenException('Access denied');
 
+    if (dto.projectId !== undefined) {
+      const userProject = await this.prisma.userProject.findFirst({
+        where: { userId, projectId: dto.projectId, status: 'ACTIVE' },
+      });
+      if (!userProject) throw new ForbiddenException('You are not assigned to this project');
+    }
+
     if (dto.hours !== undefined) {
       const dateStr = timeframe.date.toISOString().split('T')[0];
       await this.validateDailyLimit(userId, dateStr, dto.hours, id);
@@ -134,6 +150,7 @@ export class TimeframeService {
     return this.prisma.timeFrame.update({
       where: { id },
       data: {
+        ...(dto.projectId !== undefined && { projectId: dto.projectId }),
         ...(dto.hours !== undefined && { hours: dto.hours }),
         ...(dto.description !== undefined && { description: dto.description }),
       },

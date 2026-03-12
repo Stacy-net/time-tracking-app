@@ -9,4 +9,8 @@ export const API_ROUTES = {
   PROJECTS: {
     MY: '/projects/my',
   },
+  TIMEFRAMES: {
+    BASE: '/timeframes',
+    BY_ID: (id: string) => `/timeframes/${id}`,
+  },
 } as const;
