@@ -135,6 +135,13 @@ export class TimeframeService {
     if (!timeframe) throw new NotFoundException('Timeframe not found');
     if (timeframe.userId !== userId) throw new ForbiddenException('Access denied');
 
+    if (dto.projectId !== undefined) {
+      const userProject = await this.prisma.userProject.findFirst({
+        where: { userId, projectId: dto.projectId, status: 'ACTIVE' },
+      });
+      if (!userProject) throw new ForbiddenException('You are not assigned to this project');
+    }
+
     if (dto.hours !== undefined) {
       const dateStr = timeframe.date.toISOString().split('T')[0];
       await this.validateDailyLimit(userId, dateStr, dto.hours, id);
