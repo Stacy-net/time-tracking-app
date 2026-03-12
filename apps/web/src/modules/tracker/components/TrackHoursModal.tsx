@@ -196,7 +196,7 @@ function CommentField({ register, error }: CommentFieldProps) {
         placeholder="Describe the work done"
         rows={4}
         maxLength={300}
-        className={`resize-none ${error ? 'border-red-500' : ''}`}
+        className={`resize-none wrap-anywhere ${error ? 'border-red-500' : ''}`}
         {...register('description', {
           required: 'Add a comment',
           maxLength: { value: 300, message: 'Comment is too long (max 300 characters)' },

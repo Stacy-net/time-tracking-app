@@ -31,12 +31,12 @@ export default function WeeklyTrackerPage() {
   const weekStart = startOfWeek(baseDate, { weekStartsOn: 1 });
   const weekEnd = endOfWeek(baseDate, { weekStartsOn: 1 });
   const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
-
-  const monthStart = format(startOfMonth(baseDate), 'yyyy-MM-dd');
-  const monthEnd = format(endOfMonth(baseDate), 'yyyy-MM-dd');
   const { toast } = useToast();
 
-  const { data: monthEntries = [] } = useTimeframeEntries(new Date(monthStart), new Date(monthEnd));
+  const { data: monthEntries = [] } = useTimeframeEntries(
+    startOfMonth(baseDate),
+    endOfMonth(baseDate)
+  );
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
