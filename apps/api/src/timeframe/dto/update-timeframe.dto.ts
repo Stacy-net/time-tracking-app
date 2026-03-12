@@ -1,6 +1,10 @@
-import { IsString, IsNumber, IsOptional, Min, Max } from 'class-validator';
+import { IsString, IsNumber, IsOptional, Min, Max, IsUUID } from 'class-validator';
 
 export class UpdateTimeframeDto {
+  @IsOptional()
+  @IsUUID()
+  projectId?: string;
+
   @IsOptional()
   @IsNumber()
   @Min(0.5)

@@ -143,6 +143,7 @@ export class TimeframeService {
     return this.prisma.timeFrame.update({
       where: { id },
       data: {
+        ...(dto.projectId !== undefined && { projectId: dto.projectId }),
         ...(dto.hours !== undefined && { hours: dto.hours }),
         ...(dto.description !== undefined && { description: dto.description }),
       },
