@@ -14,7 +14,6 @@ const dayRowSchema = z
   })
   .superRefine((row, ctx) => {
     const val = parseFloat(row.hours);
-    // const hasHours = row.hours !== '' && !isNaN(val) && val > 0;
     const hoursEntered = row.hours !== '' && !isNaN(val);
 
     if (row.hours !== '' && row.hours !== '0' && row.hours !== '0.0') {
@@ -133,7 +132,6 @@ export function useProjectWeeklyTracking(projectId: string, weekOffset: number) 
             weekDays.map(async (day, i) => {
               const row = days[i];
               const hoursVal = parseFloat(row.hours);
-              // if (isNaN(hoursVal) || hoursVal <= 0) return;
               if (row.hours === '' || isNaN(hoursVal) || row.description.trim() === '') return;
 
               await upsertEntry({
