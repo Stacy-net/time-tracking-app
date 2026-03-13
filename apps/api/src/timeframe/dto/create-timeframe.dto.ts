@@ -8,7 +8,7 @@ export class CreateTimeframeDto {
   date: string;
 
   @IsNumber()
-  @Min(0.5)
+  @Min(0)
   @Max(24)
   hours: number;
 
