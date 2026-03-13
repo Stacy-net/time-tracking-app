@@ -161,6 +161,14 @@ export default function ProjectTrackHoursModal({
                                 form.setValue(`days.${i}.hours`, '0', { shouldValidate: false });
                               }
                             }}
+                            onBlur={() => {
+                              const description = form.getValues(`days.${i}.description`);
+                              const hours = form.getValues(`days.${i}.hours`);
+                              if (description.trim() === '' && hours === '0') {
+                                form.setValue(`days.${i}.hours`, '', { shouldValidate: false });
+                              }
+                              f.onBlur();
+                            }}
                             className={`flex-1 ${descError ? 'border-red-500' : ''} ${isFuture ? 'bg-gray-50 text-gray-400' : ''}`}
                           />
                         )}
