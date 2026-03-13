@@ -25,8 +25,6 @@ import type { Control, UseFormRegister, FieldError } from 'react-hook-form';
 import type { TimeframeEntry } from '../types/timeframe.types';
 import type { Project } from '@/modules/projects/types/projects.type';
 
-// — Типи пропсів —
-
 interface TrackHoursModalProps {
   open: boolean;
   date: Date;
