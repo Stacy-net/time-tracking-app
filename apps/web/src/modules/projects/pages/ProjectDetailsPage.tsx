@@ -192,7 +192,6 @@ const ProjectDetailsPage = () => {
         </div>
       </div>
       <ProjectTrackHoursModal
-        key={String(trackModalOpen)}
         open={trackModalOpen}
         projectId={project.id}
         projectName={project.name}

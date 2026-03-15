@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { format, isWeekend, isAfter, isToday, startOfDay } from 'date-fns';
+import { useState, useMemo } from 'react';
+import { format, isWeekend, isAfter, isToday, startOfDay, addWeeks, startOfWeek } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Controller, useWatch } from 'react-hook-form';
-import { toast } from 'sonner';
+import { useToast } from '@/shared/hooks/use-toast';
+import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
 import {
   Dialog,
   DialogContent,
@@ -13,7 +14,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { useProjectWeeklyTracking } from '../hooks/useProjectWeeklyTracking';
+import { useProjectWeeklyTracking, type WeekFormValues } from '../hooks/useProjectWeeklyTracking';
 import type { ProjectTrackHoursModalProps } from '../types/project-weekly-tracking.types';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -34,9 +35,17 @@ export default function ProjectTrackHoursModal({
   onSaveSuccess,
 }: ProjectTrackHoursModalProps) {
   const [weekOffset, setWeekOffset] = useState(0);
+  const { toast } = useToast();
+
+  const weekStartStr = useMemo(() => {
+    const base = addWeeks(new Date(), weekOffset);
+    return format(startOfWeek(base, { weekStartsOn: 1 }), 'yyyy-MM-dd');
+  }, [weekOffset]);
+
+  const [drafts, setDrafts] = useState<Record<string, WeekFormValues['days']>>({});
 
   const { form, fields, weekDays, weekStart, weekEnd, totalHours, isLoading, isSaving, save } =
-    useProjectWeeklyTracking(projectId, weekOffset);
+    useProjectWeeklyTracking(projectId, weekOffset, drafts[weekStartStr]);
 
   const [noDataError, setNoDataError] = useState(false);
 
@@ -44,23 +53,33 @@ export default function ProjectTrackHoursModal({
 
   const handleSave = async () => {
     setNoDataError(false);
-    const result = await save();
+    const allDrafts = { ...drafts, [weekStartStr]: form.getValues('days') };
+    const result = await save(allDrafts);
+    console.log('save result:', result);
 
     if (result === 'success') {
-      toast.success('Hours saved');
+      setDrafts({});
+      toast(TOAST_MESSAGES.TRACKER.ENTRY_CREATED);
       onSaveSuccess();
     } else if (result === 'no-data') {
       setNoDataError(true);
+    } else if (result === 'api-error') {
+      toast({ variant: 'destructive', ...TOAST_MESSAGES.TRACKER.SAVE_FAILED });
     }
   };
 
   const handleClose = () => {
     setNoDataError(false);
+    setWeekOffset(0);
+    setDrafts({});
+    form.reset();
     onClose();
   };
 
   const handleWeekChange = (direction: 'prev' | 'next') => {
     setNoDataError(false);
+    const currentValues = form.getValues('days');
+    setDrafts(prev => ({ ...prev, [weekStartStr]: currentValues }));
     form.reset();
     setWeekOffset(w => (direction === 'prev' ? w - 1 : w + 1));
   };

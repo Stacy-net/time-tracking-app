@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { startOfWeek, endOfWeek, eachDayOfInterval, addWeeks, format, isSameDay } from 'date-fns';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { timeframeApi } from '../api/timeframe.api';
-import type { TimeframeEntry } from '../types/timeframe.types';
 
 const dayRowSchema = z
   .object({
@@ -40,12 +39,16 @@ const weekFormSchema = z.object({
 });
 
 export type WeekFormValues = z.infer<typeof weekFormSchema>;
-export type SaveResult = 'success' | 'validation-error' | 'no-data';
+export type SaveResult = 'success' | 'validation-error' | 'no-data' | 'api-error';
 
 const EMPTY_ROW = { hours: '', description: '' };
 const makeEmptyDays = () => ({ days: Array.from({ length: 7 }, () => ({ ...EMPTY_ROW })) });
 
-export function useProjectWeeklyTracking(projectId: string, weekOffset: number) {
+export function useProjectWeeklyTracking(
+  projectId: string,
+  weekOffset: number,
+  initialValues?: WeekFormValues['days']
+) {
   const queryClient = useQueryClient();
 
   const { weekStart, weekEnd, weekStartStr, weekEndStr } = useMemo(() => {
@@ -79,15 +82,10 @@ export function useProjectWeeklyTracking(projectId: string, weekOffset: number) 
     [watchedDays]
   );
 
-  const { data: savedEntries = [], isLoading } = useQuery({
-    queryKey: ['timeframes', 'week', weekStartStr, weekEndStr],
-    queryFn: () => timeframeApi.getWeekEntries(weekStartStr, weekEndStr),
+  const { data: projectEntries = [], isLoading } = useQuery({
+    queryKey: ['timeframes', 'week', weekStartStr, weekEndStr, projectId],
+    queryFn: () => timeframeApi.getWeekEntries(weekStartStr, weekEndStr, projectId),
   });
-
-  const projectEntries = useMemo(
-    () => savedEntries.filter((e: TimeframeEntry) => e.projectId === projectId),
-    [savedEntries, projectId]
-  );
 
   const resetKeyRef = useRef('');
 
@@ -100,54 +98,70 @@ export function useProjectWeeklyTracking(projectId: string, weekOffset: number) 
     resetKeyRef.current = key;
 
     form.reset({
-      days: weekDays.map(day => {
-        const entry = projectEntries.find(e => isSameDay(new Date(e.date), day));
-        return entry
-          ? { hours: String(Number(entry.hours)), description: entry.description }
-          : { ...EMPTY_ROW };
-      }),
+      days:
+        initialValues ??
+        weekDays.map(day => {
+          const entry = projectEntries.find(e => isSameDay(new Date(e.date), day));
+          return entry
+            ? { hours: String(Number(entry.hours)), description: entry.description }
+            : { ...EMPTY_ROW };
+        }),
     });
-  }, [projectEntries, weekDays, weekStartStr, form]);
+  }, [projectEntries, weekDays, weekStartStr, form, initialValues]);
 
-  const { mutateAsync: upsertEntry, isPending: isSaving } = useMutation({
+  const { mutateAsync: upsertEntry, isPending: isSavingEntry } = useMutation({
     mutationFn: timeframeApi.create,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timeframes'] }),
   });
 
-  const save = (): Promise<SaveResult> =>
-    new Promise(resolve => {
-      form.handleSubmit(
-        async ({ days }) => {
-          const hasAnyData = days.some(row => {
-            const val = parseFloat(row.hours);
-            return !isNaN(val) && val > 0;
-          });
+  const { mutateAsync: deleteEntry, isPending: isDeleting } = useMutation({
+    mutationFn: (id: string) => timeframeApi.remove(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timeframes'] }),
+  });
 
-          if (!hasAnyData) {
-            resolve('no-data');
-            return;
-          }
+  const isSaving = isSavingEntry || isDeleting;
 
-          await Promise.all(
-            weekDays.map(async (day, i) => {
-              const row = days[i];
-              const hoursVal = parseFloat(row.hours);
-              if (row.hours === '' || isNaN(hoursVal) || row.description.trim() === '') return;
+  const save = (allDrafts: Record<string, WeekFormValues['days']>): Promise<SaveResult> => {
+    return form.trigger().then(isValid => {
+      if (!isValid) return 'validation-error' as SaveResult;
 
-              await upsertEntry({
-                projectId,
-                date: format(day, 'yyyy-MM-dd'),
-                hours: hoursVal,
-                description: row.description,
-              });
-            })
-          );
+      const hasAnyData = Object.values(allDrafts).some(days =>
+        days.some(row => row.hours !== '' || row.description.trim() !== '')
+      );
 
-          resolve('success');
-        },
-        () => resolve('validation-error')
-      )();
+      if (!hasAnyData) return 'no-data' as SaveResult;
+
+      return Promise.all(
+        Object.entries(allDrafts).flatMap(([weekStart, days]) =>
+          eachDayOfInterval({
+            start: new Date(weekStart),
+            end: endOfWeek(new Date(weekStart), { weekStartsOn: 1 }),
+          }).map(async (day, i) => {
+            const row = days[i];
+            const hoursVal = parseFloat(row.hours);
+            const isEmpty = row.hours === '' && row.description.trim() === '';
+            const existing = projectEntries.find(e => isSameDay(new Date(e.date), day));
+
+            if (isEmpty) {
+              if (existing) await deleteEntry(existing.id);
+              return;
+            }
+
+            if (row.description.trim() === '') return;
+
+            await upsertEntry({
+              projectId,
+              date: format(day, 'yyyy-MM-dd'),
+              hours: hoursVal,
+              description: row.description,
+            });
+          })
+        )
+      )
+        .then(() => 'success' as SaveResult)
+        .catch(() => 'api-error' as SaveResult);
     });
+  };
 
   return { form, fields, weekDays, weekStart, weekEnd, totalHours, isLoading, isSaving, save };
 }

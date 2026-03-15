@@ -7,9 +7,13 @@ import type {
 } from '../types/timeframe.types';
 
 export const timeframeApi = {
-  getWeekEntries: async (from: string, to: string): Promise<TimeframeEntry[]> => {
+  getWeekEntries: async (
+    from: string,
+    to: string,
+    projectId?: string
+  ): Promise<TimeframeEntry[]> => {
     const { data } = await api.get(API_ROUTES.TIMEFRAMES.BASE, {
-      params: { from, to },
+      params: { from, to, ...(projectId && { projectId }) },
     });
     return data;
   },
