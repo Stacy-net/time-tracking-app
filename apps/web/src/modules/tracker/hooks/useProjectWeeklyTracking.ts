@@ -25,7 +25,15 @@ const dayRowSchema = z
       }
     }
 
-    if (hoursEntered && row.description.trim() === '') {
+    if (row.hours === '' && row.description.trim() !== '') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['hours'],
+        message: 'Enter hours for this day',
+      });
+    }
+
+    if (hoursEntered && val > 0 && row.description.trim() === '') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['description'],
@@ -139,13 +147,16 @@ export function useProjectWeeklyTracking(
           }).map(async (day, i) => {
             const row = days[i];
             const hoursVal = parseFloat(row.hours);
-            const isEmpty = row.hours === '' && row.description.trim() === '';
+            const isEmpty = (row.hours === '' || hoursVal === 0) && row.description.trim() === '';
+            const isInvalid = row.hours === '' && row.description.trim() !== '';
             const existing = projectEntries.find(e => isSameDay(new Date(e.date), day));
 
             if (isEmpty) {
               if (existing) await deleteEntry(existing.id);
               return;
             }
+
+            if (isInvalid) return;
 
             if (row.description.trim() === '') return;
 

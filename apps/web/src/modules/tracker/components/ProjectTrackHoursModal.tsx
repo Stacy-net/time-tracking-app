@@ -53,9 +53,14 @@ export default function ProjectTrackHoursModal({
 
   const handleSave = async () => {
     setNoDataError(false);
+    const currentDays = form.getValues('days');
+    currentDays.forEach((row, i) => {
+      if (row.hours === '0' && row.description.trim() === '') {
+        form.setValue(`days.${i}.hours`, '', { shouldValidate: false });
+      }
+    });
     const allDrafts = { ...drafts, [weekStartStr]: form.getValues('days') };
     const result = await save(allDrafts);
-    console.log('save result:', result);
 
     if (result === 'success') {
       setDrafts({});
@@ -88,7 +93,7 @@ export default function ProjectTrackHoursModal({
 
   return (
     <Dialog open={open} onOpenChange={isOpen => !isOpen && handleClose()}>
-      <DialogContent className="!max-w-[700px] w-[calc(100vw-2rem)] rounded-sm">
+      <DialogContent className="!max-w-[700px] w-[calc(100vw-2rem)] rounded-sm max-h-[90vh] overflow-y-auto">
         <DialogHeader className="border-b border-gray-200 pb-4">
           <DialogTitle className="text-lg font-bold text-gray-900">Track Hours</DialogTitle>
           <DialogDescription className="text-sm text-gray-500 mt-0.5">
@@ -174,20 +179,6 @@ export default function ProjectTrackHoursModal({
                                 : 'Add a comment (describe the work done)'
                             }
                             disabled={isFuture}
-                            onFocus={() => {
-                              const current = form.getValues(`days.${i}.hours`);
-                              if (current === '' || current === undefined) {
-                                form.setValue(`days.${i}.hours`, '0', { shouldValidate: false });
-                              }
-                            }}
-                            onBlur={() => {
-                              const description = form.getValues(`days.${i}.description`);
-                              const hours = form.getValues(`days.${i}.hours`);
-                              if (description.trim() === '' && hours === '0') {
-                                form.setValue(`days.${i}.hours`, '', { shouldValidate: false });
-                              }
-                              f.onBlur();
-                            }}
                             className={`flex-1 ${descError ? 'border-red-500' : ''} ${isFuture ? 'bg-gray-50 text-gray-400' : ''}`}
                           />
                         )}
