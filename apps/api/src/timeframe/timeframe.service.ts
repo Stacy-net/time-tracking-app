@@ -32,12 +32,8 @@ export class TimeframeService {
       throw new BadRequestException('Cannot track hours for future dates');
     }
 
-    const existing = await this.prisma.timeFrame.findFirst({
-      where: {
-        userId,
-        projectId,
-        date: new Date(date),
-      },
+    const existing = await this.prisma.timeFrame.findUnique({
+      where: { userId_projectId_date: { userId, projectId, date: new Date(date) } },
     });
 
     await this.validateDailyLimit(userId, date, hours, existing?.id);

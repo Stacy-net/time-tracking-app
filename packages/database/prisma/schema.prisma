@@ -208,6 +208,6 @@ model TimeFrame {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  @@index([userId, date])
+  @@unique([userId, projectId, date])
 }
 
