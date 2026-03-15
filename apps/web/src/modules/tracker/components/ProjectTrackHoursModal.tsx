@@ -64,6 +64,7 @@ export default function ProjectTrackHoursModal({
 
     if (result === 'success') {
       setDrafts({});
+      setWeekOffset(0);
       toast(TOAST_MESSAGES.TRACKER.ENTRY_CREATED);
       onSaveSuccess();
     } else if (result === 'no-data') {
