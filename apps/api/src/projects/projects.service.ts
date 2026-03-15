@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@time-tracking-app/database/index';
+import { PrismaService } from '@time-tracking-app/database';
 import { MyProjectDto, ProjectStatusDto, UserProjectPositionDto } from './dto/my-projects.dto';
 import { ProjectDetailsDto } from './dto/project-details.dto';
 

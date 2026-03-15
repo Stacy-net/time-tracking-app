@@ -5,7 +5,7 @@ import {
   UserStatus,
   UserProjectStatus,
   UserProjectPosition,
-} from '@prisma/client';
+} from '../generated/client';
 import { faker } from '@faker-js/faker';
 
 const prisma = new PrismaClient();

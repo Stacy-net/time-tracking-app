@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { PrismaService } from '@time-tracking-app/database/index';
+import { PrismaService } from '@time-tracking-app/database';
 import { randomBytes } from 'crypto';
 
 @Injectable()
