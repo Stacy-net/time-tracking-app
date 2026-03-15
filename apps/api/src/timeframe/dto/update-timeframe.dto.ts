@@ -7,7 +7,7 @@ export class UpdateTimeframeDto {
 
   @IsOptional()
   @IsNumber()
-  @Min(0.5)
+  @Min(0)
   @Max(24)
   hours?: number;
 
