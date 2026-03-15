@@ -13,11 +13,17 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('Seeding database...');
 
-  await prisma.userProject.deleteMany();
-  await prisma.userTechnology.deleteMany();
-  await prisma.project.deleteMany();
-  await prisma.technology.deleteMany();
-  await prisma.user.deleteMany();
+  await prisma.$transaction([
+    prisma.timeFrame.deleteMany(),
+    prisma.userProject.deleteMany(),
+    prisma.userTechnology.deleteMany(),
+    prisma.refreshToken.deleteMany(),
+    prisma.chatMessage.deleteMany(),
+    prisma.chat.deleteMany(),
+    prisma.project.deleteMany(),
+    prisma.technology.deleteMany(),
+    prisma.user.deleteMany(),
+  ]);
   console.log('Cleaned existing data');
 
   const USERS_COUNT = 35;
