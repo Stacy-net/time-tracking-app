@@ -52,5 +52,9 @@ export const TOAST_MESSAGES = {
       title: 'Delete failed',
       description: 'Could not delete your entry. Please try again.',
     },
+    VALIDATION_ERROR: {
+      title: 'Validation error',
+      description: 'Please fix errors in all weeks before saving.',
+    },
   },
 } as const;

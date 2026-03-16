@@ -45,7 +45,7 @@ export default function ProjectTrackHoursModal({
   const [drafts, setDrafts] = useState<Record<string, WeekFormValues['days']>>({});
 
   const { form, fields, weekDays, weekStart, weekEnd, totalHours, isLoading, isSaving, save } =
-    useProjectWeeklyTracking(projectId, weekOffset, drafts[weekStartStr]);
+    useProjectWeeklyTracking(projectId, weekOffset, open, drafts[weekStartStr]);
 
   const [noDataError, setNoDataError] = useState(false);
 
@@ -71,6 +71,8 @@ export default function ProjectTrackHoursModal({
       setNoDataError(true);
     } else if (result === 'api-error') {
       toast({ variant: 'destructive', ...TOAST_MESSAGES.TRACKER.SAVE_FAILED });
+    } else if (result === 'validation-error') {
+      toast({ variant: 'destructive', ...TOAST_MESSAGES.TRACKER.VALIDATION_ERROR });
     }
   };
 
