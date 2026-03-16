@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { startOfWeek, endOfWeek, eachDayOfInterval, addWeeks, format, isSameDay } from 'date-fns';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { timeframeApi } from '../api/timeframe.api';
+import type { TimeframeEntry } from '../types/timeframe.types';
 
 const dayRowSchema = z
   .object({
@@ -55,6 +56,7 @@ const makeEmptyDays = () => ({ days: Array.from({ length: 7 }, () => ({ ...EMPTY
 export function useProjectWeeklyTracking(
   projectId: string,
   weekOffset: number,
+  open: boolean,
   initialValues?: WeekFormValues['days']
 ) {
   const queryClient = useQueryClient();
@@ -95,6 +97,12 @@ export function useProjectWeeklyTracking(
     queryFn: () => timeframeApi.getWeekEntries(weekStartStr, weekEndStr, projectId),
   });
 
+  const entriesCacheRef = useRef<Record<string, TimeframeEntry[]>>({});
+
+  useEffect(() => {
+    entriesCacheRef.current[weekStartStr] = projectEntries;
+  }, [projectEntries, weekStartStr]);
+
   const resetKeyRef = useRef('');
 
   useEffect(() => {
@@ -117,6 +125,13 @@ export function useProjectWeeklyTracking(
     });
   }, [projectEntries, weekDays, weekStartStr, form, initialValues]);
 
+  useEffect(() => {
+    if (!open) {
+      resetKeyRef.current = '';
+      entriesCacheRef.current = {};
+    }
+  }, [open]);
+
   const { mutateAsync: upsertEntry, isPending: isSavingEntry } = useMutation({
     mutationFn: timeframeApi.create,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timeframes'] }),
@@ -133,6 +148,12 @@ export function useProjectWeeklyTracking(
     return form.trigger().then(isValid => {
       if (!isValid) return 'validation-error' as SaveResult;
 
+      for (const [draftWeekStart, days] of Object.entries(allDrafts)) {
+        if (draftWeekStart === weekStartStr) continue;
+        const result = weekFormSchema.safeParse({ days });
+        if (!result.success) return 'validation-error' as SaveResult;
+      }
+
       const hasAnyData = Object.values(allDrafts).some(days =>
         days.some(row => row.hours !== '' || row.description.trim() !== '')
       );
@@ -140,16 +161,17 @@ export function useProjectWeeklyTracking(
       if (!hasAnyData) return 'no-data' as SaveResult;
 
       return Promise.all(
-        Object.entries(allDrafts).flatMap(([weekStart, days]) =>
-          eachDayOfInterval({
-            start: new Date(weekStart),
-            end: endOfWeek(new Date(weekStart), { weekStartsOn: 1 }),
+        Object.entries(allDrafts).flatMap(([draftWeekStart, days]) => {
+          const weekEntries = entriesCacheRef.current[draftWeekStart] ?? [];
+          return eachDayOfInterval({
+            start: new Date(draftWeekStart),
+            end: endOfWeek(new Date(draftWeekStart), { weekStartsOn: 1 }),
           }).map(async (day, i) => {
             const row = days[i];
             const hoursVal = parseFloat(row.hours);
             const isEmpty = (row.hours === '' || hoursVal === 0) && row.description.trim() === '';
             const isInvalid = row.hours === '' && row.description.trim() !== '';
-            const existing = projectEntries.find(e => isSameDay(new Date(e.date), day));
+            const existing = weekEntries.find(e => isSameDay(new Date(e.date), day));
 
             if (isEmpty) {
               if (existing) await deleteEntry(existing.id);
@@ -166,8 +188,8 @@ export function useProjectWeeklyTracking(
               hours: hoursVal,
               description: row.description,
             });
-          })
-        )
+          });
+        })
       )
         .then(() => 'success' as SaveResult)
         .catch(() => 'api-error' as SaveResult);
