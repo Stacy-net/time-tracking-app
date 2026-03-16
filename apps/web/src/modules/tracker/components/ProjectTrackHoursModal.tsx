@@ -1,5 +1,14 @@
-import { useState, useMemo } from 'react';
-import { format, isWeekend, isAfter, isToday, startOfDay, addWeeks, startOfWeek } from 'date-fns';
+import { useState, useMemo, useEffect } from 'react';
+import {
+  format,
+  isWeekend,
+  isAfter,
+  isToday,
+  startOfDay,
+  addWeeks,
+  startOfWeek,
+  differenceInCalendarWeeks,
+} from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Controller, useWatch } from 'react-hook-form';
 import { useToast } from '@/shared/hooks/use-toast';
@@ -45,7 +54,25 @@ export default function ProjectTrackHoursModal({
   const [drafts, setDrafts] = useState<Record<string, WeekFormValues['days']>>({});
 
   const { form, fields, weekDays, weekStart, weekEnd, totalHours, isLoading, isSaving, save } =
-    useProjectWeeklyTracking(projectId, weekOffset, open, drafts[weekStartStr]);
+    useProjectWeeklyTracking(
+      projectId,
+      weekOffset,
+      open,
+      drafts[weekStartStr],
+      invalidWeekStart => {
+        const baseWeekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
+
+        const newOffset = differenceInCalendarWeeks(new Date(invalidWeekStart), baseWeekStart, {
+          weekStartsOn: 1,
+        });
+
+        setWeekOffset(newOffset);
+      }
+    );
+
+  useEffect(() => {
+    form.trigger();
+  }, [weekOffset, form]);
 
   const [noDataError, setNoDataError] = useState(false);
 

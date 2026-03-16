@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useForm, useFieldArray, useWatch } from 'react-hook-form';
+import { useForm, useFieldArray, useWatch, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { startOfWeek, endOfWeek, eachDayOfInterval, addWeeks, format, isSameDay } from 'date-fns';
@@ -57,7 +57,8 @@ export function useProjectWeeklyTracking(
   projectId: string,
   weekOffset: number,
   open: boolean,
-  initialValues?: WeekFormValues['days']
+  initialValues?: WeekFormValues['days'],
+  onInvalidWeek?: (weekStart: string) => void
 ) {
   const queryClient = useQueryClient();
 
@@ -151,7 +152,21 @@ export function useProjectWeeklyTracking(
       for (const [draftWeekStart, days] of Object.entries(allDrafts)) {
         if (draftWeekStart === weekStartStr) continue;
         const result = weekFormSchema.safeParse({ days });
-        if (!result.success) return 'validation-error' as SaveResult;
+        // if (!result.success) return 'validation-error' as SaveResult;
+
+        if (!result.success) {
+          for (const issue of result.error.issues) {
+            const path = issue.path.join('.') as Path<WeekFormValues>;
+
+            form.setError(path, {
+              type: 'manual',
+              message: issue.message,
+            });
+          }
+
+          onInvalidWeek?.(draftWeekStart);
+          return 'validation-error';
+        }
       }
 
       const hasAnyData = Object.values(allDrafts).some(days =>
@@ -166,19 +181,17 @@ export function useProjectWeeklyTracking(
           return eachDayOfInterval({
             start: new Date(draftWeekStart),
             end: endOfWeek(new Date(draftWeekStart), { weekStartsOn: 1 }),
-          }).map(async (day, i) => {
+          }).map((day, i) => async () => {
             const row = days[i];
             const hoursVal = parseFloat(row.hours);
             const isEmpty = (row.hours === '' || hoursVal === 0) && row.description.trim() === '';
-            const isInvalid = row.hours === '' && row.description.trim() !== '';
+
             const existing = weekEntries.find(e => isSameDay(new Date(e.date), day));
 
             if (isEmpty) {
               if (existing) await deleteEntry(existing.id);
               return;
             }
-
-            if (isInvalid) return;
 
             if (row.description.trim() === '') return;
 
