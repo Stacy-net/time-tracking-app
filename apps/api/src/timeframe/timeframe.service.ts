@@ -32,14 +32,25 @@ export class TimeframeService {
       throw new BadRequestException('Cannot track hours for future dates');
     }
 
-    await this.validateDailyLimit(userId, date, hours);
+    const existing = await this.prisma.timeFrame.findUnique({
+      where: { userId_projectId_date: { userId, projectId, date: new Date(date) } },
+    });
 
-    return this.prisma.timeFrame.create({
-      data: {
+    await this.validateDailyLimit(userId, date, hours, existing?.id);
+
+    return this.prisma.timeFrame.upsert({
+      where: {
+        id: existing?.id ?? '',
+      },
+      update: {
+        hours,
+        description,
+      },
+      create: {
         userId,
         projectId,
         date: new Date(date),
-        hours: hours,
+        hours,
         description,
       },
       include: {

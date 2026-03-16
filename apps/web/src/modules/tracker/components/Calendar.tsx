@@ -25,7 +25,7 @@ interface CalendarProps {
 function getDotColor(hours: number): string | null {
   if (hours === 0) return null;
   if (hours < 8) return 'bg-yellow-400';
-  if (hours <= 9) return 'bg-green-500';
+  if (hours <= 9) return 'bg-brand';
   return 'bg-red-500';
 }
 

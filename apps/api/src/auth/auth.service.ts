@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Response } from 'express';
-import { PrismaService } from '@time-tracking-app/database/index';
+import { PrismaService } from '@time-tracking-app/database';
 import { TokenService } from 'src/token/token.service';
 
 interface OAuthUser {

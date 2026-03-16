@@ -25,7 +25,7 @@ const TrackHoursButton = ({ status, onClick }: TrackHoursButtonProps) => {
           <button
             disabled={!trackingAvailable}
             onClick={onClick}
-            className={`flex items-center gap-1 px-2 py-2 rounded-md text-xs sm:text-sm font-medium transition-colors ${
+            className={`flex items-center gap-1 px-2 py-2 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
               trackingAvailable
                 ? 'bg-brand text-white hover:bg-brand-dark'
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed'

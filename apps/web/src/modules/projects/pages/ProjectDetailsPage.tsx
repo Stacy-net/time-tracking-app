@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useToast } from '@hooks/use-toast';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import { projectsApi } from '@/shared/api/projects';
@@ -19,10 +21,14 @@ import ProjectStatusBadge from '../components/ProjectStatusBadge';
 import InfoItem from '../components/InfoItem';
 import UserAvatar from '../components/UserAvatar';
 import TrackHoursButton from '../components/TrackHoursButton';
+import ProjectTrackHoursModal from '../../tracker/components/ProjectTrackHoursModal';
+import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
 
 const ProjectDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [trackModalOpen, setTrackModalOpen] = useState(false);
 
   const {
     data: project,
@@ -143,10 +149,7 @@ const ProjectDetailsPage = () => {
               </div>
             </div>
 
-            <TrackHoursButton
-              status={project.status}
-              onClick={() => console.log('Tracking time started')}
-            />
+            <TrackHoursButton status={project.status} onClick={() => setTrackModalOpen(true)} />
           </div>
 
           {project.description && (
@@ -188,6 +191,16 @@ const ProjectDetailsPage = () => {
           </div>
         </div>
       </div>
+      <ProjectTrackHoursModal
+        open={trackModalOpen}
+        projectId={project.id}
+        projectName={project.name}
+        onClose={() => setTrackModalOpen(false)}
+        onSaveSuccess={() => {
+          setTrackModalOpen(false);
+          toast(TOAST_MESSAGES.TRACKER.ENTRY_CREATED);
+        }}
+      />
     </div>
   );
 };
