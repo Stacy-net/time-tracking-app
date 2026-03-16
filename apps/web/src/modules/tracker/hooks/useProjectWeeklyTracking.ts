@@ -15,6 +15,9 @@ const dayRowSchema = z
   .superRefine((row, ctx) => {
     const val = parseFloat(row.hours);
     const hoursEntered = row.hours !== '' && !isNaN(val);
+    const hasDescription = row.description.trim() !== '';
+
+    if (!hoursEntered && !hasDescription) return;
 
     if (row.hours !== '' && row.hours !== '0' && row.hours !== '0.0') {
       if (isNaN(val) || val < 0 || val > 24) {
@@ -26,7 +29,7 @@ const dayRowSchema = z
       }
     }
 
-    if (row.hours === '' && row.description.trim() !== '') {
+    if (!hoursEntered && hasDescription) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['hours'],
@@ -34,7 +37,7 @@ const dayRowSchema = z
       });
     }
 
-    if (hoursEntered && val > 0 && row.description.trim() === '') {
+    if (hoursEntered && !hasDescription) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['description'],
@@ -152,19 +155,17 @@ export function useProjectWeeklyTracking(
       for (const [draftWeekStart, days] of Object.entries(allDrafts)) {
         if (draftWeekStart === weekStartStr) continue;
         const result = weekFormSchema.safeParse({ days });
-        // if (!result.success) return 'validation-error' as SaveResult;
 
         if (!result.success) {
           for (const issue of result.error.issues) {
             const path = issue.path.join('.') as Path<WeekFormValues>;
-
-            form.setError(path, {
-              type: 'manual',
-              message: issue.message,
-            });
+            form.setError(path, { type: 'manual', message: issue.message });
           }
 
-          onInvalidWeek?.(draftWeekStart);
+          if (draftWeekStart !== weekStartStr) {
+            onInvalidWeek?.(draftWeekStart);
+          }
+
           return 'validation-error';
         }
       }
@@ -181,7 +182,7 @@ export function useProjectWeeklyTracking(
           return eachDayOfInterval({
             start: new Date(draftWeekStart),
             end: endOfWeek(new Date(draftWeekStart), { weekStartsOn: 1 }),
-          }).map((day, i) => async () => {
+          }).map(async (day, i) => {
             const row = days[i];
             const hoursVal = parseFloat(row.hours);
             const isEmpty = (row.hours === '' || hoursVal === 0) && row.description.trim() === '';
@@ -193,14 +194,14 @@ export function useProjectWeeklyTracking(
               return;
             }
 
-            if (row.description.trim() === '') return;
-
-            await upsertEntry({
-              projectId,
-              date: format(day, 'yyyy-MM-dd'),
-              hours: hoursVal,
-              description: row.description,
-            });
+            if (row.description.trim() !== '') {
+              await upsertEntry({
+                projectId,
+                date: format(day, 'yyyy-MM-dd'),
+                hours: hoursVal,
+                description: row.description,
+              });
+            }
           });
         })
       )
