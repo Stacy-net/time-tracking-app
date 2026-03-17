@@ -2,15 +2,19 @@ import { useState } from 'react';
 import { Search, Funnel } from 'lucide-react';
 import { useManagerAnalytics } from '../hooks/useManagerAnalytics';
 import { TimeTrackingTable } from '../components/TimeTrackingTable';
+import { EmployeeCard } from '../components/EmployeeCard';
+import { EmployeeDrawer } from '../components/EmployeeDrawer';
+import type { EmployeeRow } from '../types/time-tracking-types';
 
 export const TimeTrackingPage = () => {
   const [year] = useState(2026);
   const [month] = useState(3);
+  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(null);
 
   const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="p-6 pt-12 space-y-4">
       <div className="border-b border-gray-100 pb-2">
         <h1 className="text-xl font-bold text-gray-900">Employee Time Tracking</h1>
         <p className="text-gray-500 text-sm mt-1">
@@ -49,8 +53,30 @@ export const TimeTrackingPage = () => {
       )}
 
       {!isLoading && !isError && employees.length > 0 && (
-        <TimeTrackingTable employees={employees} weeks={weeks} />
+        <>
+          <div className="hidden lg:block">
+            <TimeTrackingTable employees={employees} weeks={weeks} />
+          </div>
+
+          <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {employees.map(employee => (
+              <EmployeeCard
+                key={employee.employeeId}
+                employee={employee}
+                weeks={weeks}
+                onClick={() => setSelectedEmployee(employee)}
+              />
+            ))}
+          </div>
+        </>
       )}
+
+      <EmployeeDrawer
+        employee={selectedEmployee}
+        weeks={weeks}
+        open={selectedEmployee !== null}
+        onClose={() => setSelectedEmployee(null)}
+      />
     </div>
   );
 };
