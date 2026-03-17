@@ -14,6 +14,7 @@ import AppLayout from './shared/layouts/AppLayout';
 import ProjectDetailsPage from './modules/projects/pages/ProjectDetailsPage';
 import { AiAssistantPage } from './modules/chat/pages/AiAssistantPage';
 import TrackerPage from './modules/tracker/pages/TrackerPage';
+import { TimeTrackingPage } from './modules/manager/pages/TimeTrackingPage';
 
 export function App() {
   const { isLoading } = useInitAuth();
@@ -45,6 +46,7 @@ export function App() {
             <Route element={<ManagerLayout />}>
               <Route path={ROUTES.MANAGER.DASHBOARD} element={<ManagerDashboardPage />} />
               <Route path={ROUTES.MANAGER.AI_ASSISTANT} element={<AiAssistantPage />} />
+              <Route path={ROUTES.MANAGER.TIME_TRACKING} element={<TimeTrackingPage />} />
             </Route>
           </Route>
         </Route>

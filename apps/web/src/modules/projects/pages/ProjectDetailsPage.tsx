@@ -19,7 +19,7 @@ import {
 
 import ProjectStatusBadge from '../components/ProjectStatusBadge';
 import InfoItem from '../components/InfoItem';
-import UserAvatar from '../components/UserAvatar';
+import UserAvatar from '../../../shared/components/UserAvatar';
 import TrackHoursButton from '../components/TrackHoursButton';
 import ProjectTrackHoursModal from '../../tracker/components/ProjectTrackHoursModal';
 import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
