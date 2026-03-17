@@ -40,8 +40,16 @@ export const TimeTrackingPage = () => {
       {isLoading && <TimeTrackingSkeleton />}
 
       {isError && (
-        <div className="text-red-500 text-sm p-4 border border-red-200 rounded-sm bg-red-50">
-          Failed to load data. Please try refreshing the page.
+        <div className="flex flex-col items-center justify-center py-16 gap-3">
+          <p className="text-gray-400 text-md">
+            Failed to load data. Please try refreshing the page
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            className="text-sm text-gray-500 border border-gray-200 rounded-sm px-4 py-2 hover:bg-gray-100 transition-colors cursor-pointer"
+          >
+            Refresh page
+          </button>
         </div>
       )}
 

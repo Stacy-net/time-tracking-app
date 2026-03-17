@@ -12,7 +12,7 @@ export const useManagerAnalytics = (year: number, month: number) => {
   });
 
   const employees = query.data
-    ? transformTimeFrames(query.data.timeFrames, query.data.ptoEntries, weeks)
+    ? transformTimeFrames(query.data.timeFrames ?? [], query.data.ptoEntries ?? [], weeks)
     : [];
 
   return {
