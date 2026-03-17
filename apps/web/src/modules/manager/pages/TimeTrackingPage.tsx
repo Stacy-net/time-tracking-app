@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { Search, Funnel } from 'lucide-react';
+import { useManagerAnalytics } from '../hooks/useManagerAnalytics';
+import { TimeTrackingTable } from '../components/TimeTrackingTable';
+
+export const TimeTrackingPage = () => {
+  const [year] = useState(2026);
+  const [month] = useState(3);
+
+  const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
+
+  return (
+    <div className="p-6 space-y-4">
+      <div className="border-b border-gray-100 pb-2">
+        <h1 className="text-xl font-bold text-gray-900">Employee Time Tracking</h1>
+        <p className="text-gray-500 text-sm mt-1">
+          Here you can view employees’ worked hours and quickly filter the data by the criteria you
+          need.
+        </p>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button className="p-2 border border-gray-200 rounded-sm hover:bg-gray-50">
+          <Funnel className="w-4 h-4 text-gray-500" />
+        </button>
+        <div className="relative">
+          <input
+            type="text"
+            placeholder="Search by employee, project, or PM..."
+            className="pl-3 pr-10 py-2 border border-gray-200 rounded-sm text-sm w-80 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        </div>
+      </div>
+
+      {isLoading && <TimeTrackingSkeleton />}
+
+      {isError && (
+        <div className="text-red-500 text-sm p-4 border border-red-200 rounded-sm bg-red-50">
+          Failed to load data. Please try refreshing the page.
+        </div>
+      )}
+
+      {!isLoading && !isError && employees.length === 0 && (
+        <div className="text-center py-16 text-gray-400">
+          <p className="text-lg font-medium">No data available for this month</p>
+          <p className="text-sm mt-1">Try selecting a different month</p>
+        </div>
+      )}
+
+      {!isLoading && !isError && employees.length > 0 && (
+        <TimeTrackingTable employees={employees} weeks={weeks} />
+      )}
+    </div>
+  );
+};
+
+const TimeTrackingSkeleton = () => {
+  return (
+    <div className="rounded-sm border border-gray-200 overflow-hidden">
+      <div className="bg-gray-50 border-b border-gray-200 p-4 flex gap-8">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="h-4 bg-gray-200 rounded animate-pulse w-20" />
+        ))}
+      </div>
+
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div key={i} className="flex gap-8 p-4 border-b border-gray-100">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-gray-200 animate-pulse shrink-0" />
+            <div className="h-4 w-28 bg-gray-200 rounded animate-pulse" />
+          </div>
+          <div className="h-4 w-20 bg-gray-200 rounded animate-pulse" />
+          <div className="h-4 w-12 bg-gray-200 rounded animate-pulse ml-auto" />
+          <div className="h-4 w-16 bg-gray-200 rounded animate-pulse" />
+          <div className="h-4 w-24 bg-gray-200 rounded animate-pulse" />
+        </div>
+      ))}
+    </div>
+  );
+};
