@@ -48,7 +48,8 @@ model User {
   refreshTokens   RefreshToken[]  
   avatarUrl       String?        @map("avatar_url")
 
-  timeFrames      TimeFrame[] 
+  timeFrames      TimeFrame[]
+  ptoEntries      PtoEntry[]  
 
   @@map("user")
 }
@@ -212,3 +213,17 @@ model TimeFrame {
   @@unique([userId, projectId, date])
 }
 
+model PtoEntry {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  date      DateTime @db.Date
+  hours     Decimal  @db.Decimal(4, 2)
+  note      String?
+
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("pto_entry")
+}

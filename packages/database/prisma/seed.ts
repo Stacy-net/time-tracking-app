@@ -156,6 +156,57 @@ async function main() {
     }
   }
 
+  const userProjects = await prisma.userProject.findMany({
+    include: { user: true, project: true },
+  });
+
+  const marchWorkDays = [
+    '2026-03-02',
+    '2026-03-03',
+    '2026-03-04',
+    '2026-03-05',
+    '2026-03-06',
+    '2026-03-09',
+    '2026-03-10',
+    '2026-03-11',
+    '2026-03-12',
+    '2026-03-13',
+    '2026-03-16',
+    '2026-03-17',
+    '2026-03-18',
+    '2026-03-19',
+    '2026-03-20',
+    '2026-03-23',
+    '2026-03-24',
+    '2026-03-25',
+    '2026-03-26',
+    '2026-03-27',
+    '2026-03-30',
+    '2026-03-31',
+  ];
+
+  for (const up of userProjects) {
+    const days = faker.helpers.arrayElements(marchWorkDays, faker.number.int({ min: 3, max: 10 }));
+
+    for (const day of days) {
+      try {
+        await prisma.timeFrame.create({
+          data: {
+            userId: up.userId,
+            projectId: up.projectId,
+            date: new Date(day),
+            hours: faker.number.float({ min: 1, max: 8, fractionDigits: 2 }),
+            description: faker.lorem.sentence(),
+          },
+        });
+      } catch {
+        // Ігноруємо duplicate (той самий userId+projectId+date)
+      }
+    }
+  }
+
+  console.log('Created TimeFrame entries');
+
   for (const user of users) {
     const firstProject = await prisma.userProject.findFirst({
       where: { userId: user.id },
@@ -166,6 +217,19 @@ async function main() {
       await prisma.user.update({
         where: { id: user.id },
         data: { position: firstProject.position },
+      });
+    }
+  }
+
+  for (const user of users) {
+    if (Math.random() < 0.3) {
+      await prisma.ptoEntry.create({
+        data: {
+          userId: user.id,
+          date: new Date('2026-03-10'),
+          hours: faker.helpers.arrayElement([8, 16, 24]),
+          note: 'Vacation',
+        },
       });
     }
   }
