@@ -45,9 +45,11 @@ export const TimeTrackingTable = ({ employees, weeks }: Props) => {
           const { isFirstInGroup, employeeName, employeeAvatar } = row.original;
           if (!isFirstInGroup) return null;
           return (
-            <div className="flex items-center gap-2 whitespace-nowrap">
+            <div className="flex items-center gap-2  max-w-[160px]">
               <UserAvatar avatarUrl={employeeAvatar} name={employeeName} />
-              <span className="font-medium text-sm">{employeeName}</span>
+              <span className="font-medium text-sm truncate" title={employeeName}>
+                {employeeName}
+              </span>
             </div>
           );
         },
@@ -175,7 +177,9 @@ export const TimeTrackingTable = ({ employees, weeks }: Props) => {
           return (
             <div className="flex items-center gap-2 max-w-[160px] ">
               <UserAvatar avatarUrl={pmAvatar} name={pmName} size={6} />
-              <span className="text-sm truncate">{pmName}</span>
+              <span className="text-sm truncate" title={pmName}>
+                {pmName}
+              </span>
             </div>
           );
         },
@@ -214,15 +218,17 @@ export const TimeTrackingTable = ({ employees, weeks }: Props) => {
   });
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 max-h-[calc(100vh-100px)]">
+    <div className="overflow-x-auto rounded-lg border border-gray-200 max-h-[calc(100vh-100px)] relative">
       <table className="w-full text-sm border-collapse">
-        <thead className="sticky top-0 z-10">
+        <thead className="sticky top-0 z-20">
           {table.getHeaderGroups().map(headerGroup => (
             <tr key={headerGroup.id} className="bg-gray-50 border-b border-gray-200">
-              {headerGroup.headers.map(header => (
+              {headerGroup.headers.map((header, index) => (
                 <th
                   key={header.id}
-                  className="text-left px-4 py-3 font-medium text-gray-600 whitespace-nowrap"
+                  className={`text-left px-4 py-3 font-medium text-gray-600 whitespace-nowrap bg-gray-50 ${
+                    index === 0 ? 'sticky left-0 z-20' : ''
+                  }`}
                 >
                   {flexRender(header.column.columnDef.header, header.getContext())}
                 </th>
@@ -262,7 +268,9 @@ export const TimeTrackingTable = ({ employees, weeks }: Props) => {
                     <td
                       key={cell.id}
                       rowSpan={isMergedColumn && isFirstInGroup ? groupSize : 1}
-                      className="px-4 py-3 align-top"
+                      className={`px-4 py-3 align-top ${
+                        cell.column.id === 'employee' ? 'sticky left-0 z-10 bg-gray-50 ' : ''
+                      }`}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
