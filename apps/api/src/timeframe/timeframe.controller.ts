@@ -15,6 +15,7 @@ import { UpdateTimeframeDto } from './dto/update-timeframe.dto';
 import { GetTimeframesDto } from './dto/get-timeframe.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/strategies/current-user.decorator';
+import { GetManagerAnalyticsDto } from './dto/get-manager-analytics.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('timeframes')
@@ -34,6 +35,11 @@ export class TimeframeController {
   @Get('daily-summary')
   getDailySummary(@Query('date') date: string, @CurrentUser() user: { id: string }) {
     return this.timeframeService.getDailySummary(user.id, date);
+  }
+
+  @Get('manager/analytics')
+  getManagerAnalytics(@Query() dto: GetManagerAnalyticsDto, @CurrentUser() user: { id: string }) {
+    return this.timeframeService.getManagerAnalytics(user.id, dto.year, dto.month);
   }
 
   @Get('manager/:userId')
