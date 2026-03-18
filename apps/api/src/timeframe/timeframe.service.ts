@@ -177,6 +177,59 @@ export class TimeframeService {
     await this.prisma.timeFrame.delete({ where: { id } });
   }
 
+  async getManagerAnalytics(managerId: string, year: number, month: number) {
+    await this.assertManager(managerId);
+
+    const monthStart = new Date(year, month - 1, 1);
+    const monthEnd = new Date(year, month, 0);
+
+    const [timeFrames, ptoEntries] = await Promise.all([
+      this.prisma.timeFrame.findMany({
+        where: {
+          date: {
+            gte: monthStart,
+            lte: monthEnd,
+          },
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              realName: true,
+              avatarUrl: true,
+              workFormat: true,
+            },
+          },
+          project: {
+            select: {
+              id: true,
+              name: true,
+              emoji: true,
+              projectManager: {
+                select: {
+                  id: true,
+                  realName: true,
+                  avatarUrl: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.ptoEntry.findMany({
+        where: {
+          date: { gte: monthStart, lte: monthEnd },
+        },
+        select: {
+          userId: true,
+          hours: true,
+        },
+      }),
+    ]);
+
+    return { timeFrames, ptoEntries };
+  }
+
   private async validateDailyLimit(
     userId: string,
     date: string,

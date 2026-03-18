@@ -1,0 +1,90 @@
+import {
+  FileText,
+  IdCard,
+  Sigma,
+  Calculator,
+  Clock3,
+  TreePalm,
+  CircleUserRound,
+  Building2,
+} from 'lucide-react';
+import { createColumnHelper, type CellContext } from '@tanstack/react-table';
+import type { WeekInfo } from '@/shared/utils/weeks.utils';
+import type { FlatRow } from '../utils/flatten';
+import {
+  Header,
+  EmployeeCell,
+  ProjectCell,
+  PerProjectTotalCell,
+  TotalCell,
+  EmployedTimeCell,
+  PtoHoursCell,
+  PmCell,
+  FormatCell,
+} from './table-cells';
+import { ProjectBadge } from './ProjectBadge';
+
+const columnHelper = createColumnHelper<FlatRow>();
+
+export const createColumns = (weeks: WeekInfo[]) => [
+  columnHelper.display({
+    id: 'employee',
+    header: () => Header({ text: 'Employee', icon: IdCard }),
+    cell: EmployeeCell,
+  }),
+  columnHelper.display({
+    id: 'project',
+    header: () => Header({ text: 'Projects', icon: FileText }),
+    cell: ProjectCell,
+  }),
+  ...weeks.map(week =>
+    columnHelper.display({
+      id: `week-${week.weekNumber}`,
+      header: `Week ${week.weekNumber} [${week.workingHours}h]`,
+      cell: createWeekCell(week.weekNumber),
+    })
+  ),
+  columnHelper.display({
+    id: 'perProjectTotal',
+    header: () => Header({ text: 'Per Project Total', icon: Sigma }),
+    cell: PerProjectTotalCell,
+  }),
+  columnHelper.display({
+    id: 'total',
+    header: () => Header({ text: 'Total', icon: Calculator }),
+    cell: TotalCell,
+  }),
+  columnHelper.display({
+    id: 'employedTime',
+    header: () => Header({ text: 'Employed Time %', icon: Clock3 }),
+    cell: EmployedTimeCell,
+  }),
+  columnHelper.display({
+    id: 'ptoHours',
+    header: () => Header({ text: 'PTO Hours', icon: TreePalm }),
+    cell: PtoHoursCell,
+  }),
+  columnHelper.display({
+    id: 'pm',
+    header: () => Header({ text: 'PM', icon: CircleUserRound }),
+    cell: PmCell,
+  }),
+  columnHelper.display({
+    id: 'format',
+    header: () => Header({ text: 'Format', icon: Building2 }),
+    cell: FormatCell,
+  }),
+];
+
+export const createWeekCell =
+  (weekNumber: number) =>
+  ({ row }: CellContext<FlatRow, unknown>) => {
+    const hours = row.original.weekHours[weekNumber] ?? 0;
+    const { projectName, projectColor } = row.original;
+    return (
+      <div className="flex gap-2 items-center min-w-[140px]">
+        <ProjectBadge name={projectName} color={projectColor} />
+        <span className="text-sm tabular-nums">{hours === 0 ? '0' : hours.toFixed(2)}</span>
+      </div>
+    );
+  };
