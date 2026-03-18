@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Search, Funnel } from 'lucide-react';
+import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useManagerAnalytics } from '../hooks/useManagerAnalytics';
 import { TimeTrackingTable } from '../components/TimeTrackingTable';
 import { EmployeeCard } from '../components/EmployeeCard';
@@ -7,8 +8,8 @@ import { EmployeeDrawer } from '../components/EmployeeDrawer';
 import type { EmployeeRow } from '../types/time-tracking-types';
 
 export const TimeTrackingPage = () => {
-  const [year] = useState(2026);
-  const [month] = useState(3);
+  const year = 2026;
+  const month = 3;
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(null);
 
   const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
@@ -37,8 +38,6 @@ export const TimeTrackingPage = () => {
         </div>
       </div>
 
-      {isLoading && <TimeTrackingSkeleton />}
-
       {isError && (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
           <p className="text-gray-400 text-md">
@@ -60,21 +59,25 @@ export const TimeTrackingPage = () => {
         </div>
       )}
 
-      {!isLoading && !isError && employees.length > 0 && (
+      {!isError && (
         <>
           <div className="hidden lg:block">
-            <TimeTrackingTable employees={employees} weeks={weeks} />
+            <TimeTrackingTable employees={employees} weeks={weeks} isLoading={isLoading} />
           </div>
 
           <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {employees.map(employee => (
-              <EmployeeCard
-                key={employee.employeeId}
-                employee={employee}
-                weeks={weeks}
-                onClick={() => setSelectedEmployee(employee)}
-              />
-            ))}
+            {isLoading
+              ? Array(4)
+                  .fill(null)
+                  .map((_, i) => <Skeleton key={i} className="h-36 w-full rounded-lg" />)
+              : employees.map(employee => (
+                  <EmployeeCard
+                    key={employee.employeeId}
+                    employee={employee}
+                    weeks={weeks}
+                    onClick={() => setSelectedEmployee(employee)}
+                  />
+                ))}
           </div>
         </>
       )}
@@ -85,31 +88,6 @@ export const TimeTrackingPage = () => {
         open={selectedEmployee !== null}
         onClose={() => setSelectedEmployee(null)}
       />
-    </div>
-  );
-};
-
-const TimeTrackingSkeleton = () => {
-  return (
-    <div className="rounded-sm border border-gray-200 overflow-hidden">
-      <div className="bg-gray-50 border-b border-gray-200 p-4 flex gap-8">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-4 bg-gray-200 rounded animate-pulse w-20" />
-        ))}
-      </div>
-
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="flex gap-8 p-4 border-b border-gray-100">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-gray-200 animate-pulse shrink-0" />
-            <div className="h-4 w-28 bg-gray-200 rounded animate-pulse" />
-          </div>
-          <div className="h-4 w-20 bg-gray-200 rounded animate-pulse" />
-          <div className="h-4 w-12 bg-gray-200 rounded animate-pulse ml-auto" />
-          <div className="h-4 w-16 bg-gray-200 rounded animate-pulse" />
-          <div className="h-4 w-24 bg-gray-200 rounded animate-pulse" />
-        </div>
-      ))}
     </div>
   );
 };
