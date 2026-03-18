@@ -61,6 +61,7 @@ async function main() {
           status: faker.helpers.arrayElement(Object.values(ProjectStatus)),
           emoji: faker.internet.emoji(),
           description: faker.lorem.paragraphs(faker.number.int({ min: 1, max: 3 })),
+          billingType: faker.helpers.arrayElement(['BILLABLE', 'NON_BILLABLE']),
         },
       })
     )
