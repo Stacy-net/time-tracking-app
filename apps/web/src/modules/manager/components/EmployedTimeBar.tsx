@@ -61,7 +61,7 @@ export const EmployedTimeBar = ({
           </div>
         </TooltipTrigger>
 
-        <TooltipContent side="bottom" className="p-3 min-w-[220px] bg-white">
+        <TooltipContent side="bottom" className="p-3 min-w-[220px] border bg-white [&>span]:hidden">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
