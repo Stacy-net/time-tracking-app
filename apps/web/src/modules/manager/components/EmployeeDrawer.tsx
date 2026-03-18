@@ -40,7 +40,7 @@ export const EmployeeDrawer = ({ employee, weeks, open, onClose }: Props) => {
               <p className="text-xs text-gray-400 mt-1">Total Hours</p>
             </div>
             <div className="bg-gray-50 rounded-lg p-3 text-center">
-              <p className="text-2xl font-bold text-emerald-600">{employee.employedTimePercent}%</p>
+              <p className="text-2xl font-bold text-brand">{employee.employedTimePercent}%</p>
               <p className="text-xs text-gray-400 mt-1">Employed</p>
             </div>
             <div className="bg-gray-50 rounded-lg p-3 text-center">
@@ -56,7 +56,7 @@ export const EmployeeDrawer = ({ employee, weeks, open, onClose }: Props) => {
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
               <div
-                className="bg-emerald-500 h-2 rounded-full"
+                className="bg-brand h-2 rounded-full"
                 style={{ width: `${Math.min(employee.employedTimePercent, 100)}%` }}
               />
             </div>
