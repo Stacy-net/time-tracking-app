@@ -8,15 +8,14 @@ export const useManagerAnalytics = (year: number, month: number) => {
 
   const query = useQuery({
     queryKey: ['manager-analytics', year, month],
-    queryFn: () => timeTrackingApi.getManagerAnalytics(year, month),
+    queryFn: () =>
+      timeTrackingApi
+        .getManagerAnalytics(year, month)
+        .then(data => transformTimeFrames(data.timeFrames ?? [], data.ptoEntries ?? [], weeks)),
   });
 
-  const employees = query.data
-    ? transformTimeFrames(query.data.timeFrames ?? [], query.data.ptoEntries ?? [], weeks)
-    : [];
-
   return {
-    employees,
+    employees: query.data ?? [],
     weeks,
     isLoading: query.isLoading,
     isError: query.isError,
