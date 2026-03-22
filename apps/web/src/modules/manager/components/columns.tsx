@@ -44,7 +44,10 @@ export const createColumns = (weeks: WeekInfo[]) => [
         <div className="flex items-center gap-1.5">
           <span
             className="w-1.5 h-1.5 rounded-full shrink-0"
-            style={{ backgroundColor: week.workingHours >= 40 ? '#4E916B' : '#F97316' }}
+            style={{
+              backgroundColor:
+                week.workingHours >= 40 ? 'var(--color-brand)' : 'var(--color-week-partial)',
+            }}
           />
           <span>
             Week {week.weekNumber} [{week.workingHours}h]

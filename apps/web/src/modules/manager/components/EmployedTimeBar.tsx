@@ -33,10 +33,10 @@ export const EmployedTimeBar = ({
   const totalHours = billableHours + nonBillableHours;
 
   const segments = [
-    { width: billableWidth, color: '#4E916B' },
-    { width: nonBillableWidth, color: '#1F1F1F' },
-    { width: untrackedWidth, color: '#D2D2D2' },
-    { width: overtimeWidth, color: '#CE2225' },
+    { width: billableWidth, color: 'var(--color-brand)' },
+    { width: nonBillableWidth, color: 'var(--color-non-billable)' },
+    { width: untrackedWidth, color: 'var(--color-untracked)' },
+    { width: overtimeWidth, color: 'var(--color-overtime)' },
   ];
 
   return (
@@ -78,15 +78,15 @@ export const EmployedTimeBar = ({
               <div className="flex items-center gap-2">
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: '#1F1F1F' }}
+                  style={{ backgroundColor: 'var(--color-non-billable)' }}
                 />
                 <span className="text-xs text-gray-600">Non-billable</span>
               </div>
               <div className="flex gap-2 tabular-nums">
-                <span className="text-xs" style={{ color: '#1F1F1F' }}>
+                <span className="text-xs" style={{ color: 'var(--color-non-billable)' }}>
                   {Math.round(nonBillable)}%
                 </span>
-                <span className="text-xs" style={{ color: '#1F1F1F' }}>
+                <span className="text-xs" style={{ color: 'var(--color-non-billable)' }}>
                   [{nonBillableHours.toFixed(1)}h]
                 </span>
               </div>
@@ -97,15 +97,15 @@ export const EmployedTimeBar = ({
                 <div className="flex items-center gap-2">
                   <span
                     className="w-2 h-2 rounded-full shrink-0 border border-gray-300"
-                    style={{ backgroundColor: '#D2D2D2' }}
+                    style={{ backgroundColor: 'var(--color-untracked' }}
                   />
                   <span className="text-xs text-gray-600">Untracked</span>
                 </div>
                 <div className="flex gap-2 tabular-nums">
-                  <span className="text-xs" style={{ color: '#D2D2D2' }}>
+                  <span className="text-xs" style={{ color: 'var(--color-untracked' }}>
                     {Math.max(0, Math.round(100 - billable - nonBillable))}%
                   </span>
-                  <span className="text-xs" style={{ color: '#D2D2D2' }}>
+                  <span className="text-xs" style={{ color: 'var(--color-untracked' }}>
                     [{untrackedHours.toFixed(1)}h]
                   </span>
                 </div>
@@ -117,15 +117,15 @@ export const EmployedTimeBar = ({
                 <div className="flex items-center gap-2">
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: '#CE2225' }}
+                    style={{ backgroundColor: 'var(--color-overtime)' }}
                   />
                   <span className="text-xs text-gray-600">Overtime</span>
                 </div>
                 <div className="flex gap-2 tabular-nums">
-                  <span className="text-xs" style={{ color: '#CE2225' }}>
+                  <span className="text-xs" style={{ color: 'var(--color-overtime)' }}>
                     {Math.round(overtime)}%
                   </span>
-                  <span className="text-xs" style={{ color: '#CE2225' }}>
+                  <span className="text-xs" style={{ color: 'var(--color-overtime)' }}>
                     [{(totalHours - totalMonthHours).toFixed(1)}h]
                   </span>
                 </div>
