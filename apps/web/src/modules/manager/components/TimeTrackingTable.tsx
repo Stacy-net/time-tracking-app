@@ -46,7 +46,7 @@ export const TimeTrackingTable = ({ employees, weeks, isLoading = false }: Props
               {headerGroup.headers.map((header, index) => (
                 <th
                   key={header.id}
-                  className={`text-left px-4 py-3 font-medium text-gray-600 whitespace-nowrap bg-gray-50 ${
+                  className={`text-left px-4 py-3 font-medium text-gray-600 whitespace-nowrap bg-gray-50 border-r border-gray-200 ${
                     index === 0 ? 'sticky left-0 z-20' : ''
                   }`}
                 >
@@ -56,7 +56,7 @@ export const TimeTrackingTable = ({ employees, weeks, isLoading = false }: Props
             </tr>
           ))}
         </thead>
-        <tbody>
+        <tbody className="bg-white">
           {table.getRowModel().rows.map((row, rowIndex) => {
             const { isFirstInGroup, groupSize, employeeId } = row.original;
             const rows = table.getRowModel().rows;
@@ -64,12 +64,7 @@ export const TimeTrackingTable = ({ employees, weeks, isLoading = false }: Props
               rowIndex === rows.length - 1 || rows[rowIndex + 1].original.employeeId !== employeeId;
 
             return (
-              <tr
-                key={row.id}
-                className={
-                  isLastInGroup ? 'border-b-2 border-gray-300' : 'border-b border-gray-100'
-                }
-              >
+              <tr key={row.id} className={isLastInGroup ? 'border-b-1 border-gray-300' : ''}>
                 {row.getVisibleCells().map(cell => {
                   const columnId = cell.column.id;
                   const isMergedColumn = [
@@ -88,9 +83,10 @@ export const TimeTrackingTable = ({ employees, weeks, isLoading = false }: Props
                     <td
                       key={cell.id}
                       rowSpan={isMergedColumn && isFirstInGroup ? groupSize : 1}
-                      className={`px-4 py-3 align-top ${
-                        cell.column.id === 'employee' ? 'sticky left-0 z-10 bg-gray-50 ' : ''
+                      className={`px-4 py-3 align-top border-r border-gray-200 ${
+                        columnId === 'employee' ? 'sticky left-0 z-10' : ''
                       }`}
+                      style={columnId === 'employee' ? { backgroundColor: '#fff' } : undefined}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>

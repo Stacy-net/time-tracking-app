@@ -205,6 +205,7 @@ export class TimeframeService {
               id: true,
               name: true,
               emoji: true,
+              billingType: true,
               projectManager: {
                 select: {
                   id: true,

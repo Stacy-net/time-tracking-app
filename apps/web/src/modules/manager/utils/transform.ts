@@ -117,6 +117,7 @@ export function transformTimeFrames(
           projectName: project.name,
           projectEmoji: project.emoji,
           projectColor: getColor(project.id),
+          billingType: project.billingType,
 
           pmName: project.projectManager?.realName ?? '—',
           pmAvatar: project.projectManager?.avatarUrl ?? null,
@@ -126,6 +127,14 @@ export function transformTimeFrames(
         };
       }
     );
+
+    const billableHours = projectRows
+      .filter(p => p.billingType === 'BILLABLE')
+      .reduce((sum, p) => sum + p.perProjectTotal, 0);
+
+    const nonBillableHours = projectRows
+      .filter(p => p.billingType === 'NON_BILLABLE')
+      .reduce((sum, p) => sum + p.perProjectTotal, 0);
 
     const total = projectRows.reduce((sum, { perProjectTotal }) => sum + perProjectTotal, 0);
 
@@ -141,6 +150,9 @@ export function transformTimeFrames(
       total: Math.round(total),
       employedTimePercent,
       ptoHours: ptoByUser.get(user.id) ?? 0,
+      billableHours,
+      nonBillableHours,
+      totalMonthHours,
     };
   });
 }

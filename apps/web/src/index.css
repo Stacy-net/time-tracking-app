@@ -38,6 +38,11 @@
   --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
   --sidebar-border: oklch(0.92 0.004 286.32);
   --sidebar-ring: oklch(0.705 0.015 286.067);
+  --color-brand: #4e916b;
+  --color-non-billable: #1f1f1f;
+  --color-untracked: #d2d2d2;
+  --color-overtime: #ce2225;
+  --color-week-partial: #f97316;
 }
 
 .dark {

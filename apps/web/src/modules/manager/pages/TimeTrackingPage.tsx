@@ -15,7 +15,7 @@ export const TimeTrackingPage = () => {
   const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
 
   return (
-    <div className="p-6 pt-12 space-y-4">
+    <div className="p-6 pt-12 space-y-4 bg-white">
       <div className="border-b border-gray-100 pb-2">
         <h1 className="text-xl font-bold text-gray-900">Employee Time Tracking</h1>
         <p className="text-gray-500 text-sm mt-1">

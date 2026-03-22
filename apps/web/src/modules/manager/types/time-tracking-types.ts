@@ -2,6 +2,7 @@ export type ProjectRow = {
   projectId: string;
   projectName: string;
   projectEmoji: string | null;
+  billingType: 'BILLABLE' | 'NON_BILLABLE';
   pmName: string;
   pmAvatar: string | null;
   weekHours: Record<number, number>;
@@ -18,6 +19,9 @@ export type EmployeeRow = {
   total: number;
   employedTimePercent: number;
   ptoHours: number;
+  billableHours: number;
+  nonBillableHours: number;
+  totalMonthHours: number;
 };
 
 export type RawTimeFrame = {
@@ -36,6 +40,7 @@ export type RawTimeFrame = {
     id: string;
     name: string;
     emoji: string | null;
+    billingType: 'BILLABLE' | 'NON_BILLABLE';
     projectManager: {
       id: string;
       realName: string | null;

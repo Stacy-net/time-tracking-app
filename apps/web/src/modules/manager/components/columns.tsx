@@ -40,7 +40,20 @@ export const createColumns = (weeks: WeekInfo[]) => [
   ...weeks.map(week =>
     columnHelper.display({
       id: `week-${week.weekNumber}`,
-      header: `Week ${week.weekNumber} [${week.workingHours}h]`,
+      header: () => (
+        <div className="flex items-center gap-1.5">
+          <span
+            className="w-1.5 h-1.5 rounded-full shrink-0"
+            style={{
+              backgroundColor:
+                week.workingHours >= 40 ? 'var(--color-brand)' : 'var(--color-week-partial)',
+            }}
+          />
+          <span>
+            Week {week.weekNumber} [{week.workingHours}h]
+          </span>
+        </div>
+      ),
       cell: createWeekCell(week.weekNumber),
     })
   ),

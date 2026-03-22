@@ -62,6 +62,12 @@ enum ProjectStatus {
   CANCELLED
 }
 
+enum ProjectBillingType {
+  BILLABLE
+  NON_BILLABLE
+}
+
+
 model Project {
   id               String        @id @default(uuid())
   name             String
@@ -76,10 +82,11 @@ model Project {
   description      String?
   domain           String?
 
-  projectManager User?         @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
+  projectManager User?            @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
   users          UserProject[]
   technologies   Technology[] 
   timeFrames     TimeFrame[] 
+  billingType    ProjectBillingType @default(BILLABLE) @map("billing_type")
 
   @@map("project")
 }

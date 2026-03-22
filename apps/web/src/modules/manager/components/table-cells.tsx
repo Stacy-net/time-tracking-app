@@ -2,6 +2,7 @@ import { type CellContext } from '@tanstack/react-table';
 import { type LucideIcon } from 'lucide-react';
 import type { FlatRow } from '../utils/flatten';
 import UserAvatar from '@/shared/components/UserAvatar';
+import { EmployedTimeBar } from './EmployedTimeBar';
 
 // ─── Shared Header ────────────────────────────────────────────
 export const Header = ({ text, icon: Icon }: { text: string; icon?: LucideIcon }) => (
@@ -50,17 +51,14 @@ export const TotalCell = ({ row }: CellContext<FlatRow, unknown>) => {
 
 export const EmployedTimeCell = ({ row }: CellContext<FlatRow, unknown>) => {
   if (!row.original.isFirstInGroup) return null;
-  const percent = row.original.employedTimePercent;
+  const { employedTimePercent, billableHours, nonBillableHours, totalMonthHours } = row.original;
   return (
-    <div className="flex items-center gap-2 min-w-[240px]">
-      <span className="text-sm w-10 shrink-0">{percent}%</span>
-      <div className="flex-1 bg-gray-200 rounded-full h-2">
-        <div
-          className="bg-brand h-2 rounded-full"
-          style={{ width: `${Math.min(percent, 100)}%` }}
-        />
-      </div>
-    </div>
+    <EmployedTimeBar
+      percent={employedTimePercent}
+      billableHours={billableHours}
+      nonBillableHours={nonBillableHours}
+      totalMonthHours={totalMonthHours}
+    />
   );
 };
 

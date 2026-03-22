@@ -10,6 +10,9 @@ export type FlatRow = ProjectRow & {
   ptoHours: number;
   isFirstInGroup: boolean;
   groupSize: number;
+  billableHours: number;
+  nonBillableHours: number;
+  totalMonthHours: number;
 };
 
 export function flattenEmployees(employees: EmployeeRow[]): FlatRow[] {
