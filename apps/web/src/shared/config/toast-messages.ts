@@ -57,4 +57,10 @@ export const TOAST_MESSAGES = {
       description: 'Please fix errors in all weeks before saving.',
     },
   },
+  MANAGER: {
+    LOAD_FAILED: {
+      title: 'Failed to load data',
+      description: 'Could not load time tracking data. Please try again.',
+    },
+  },
 } as const;
