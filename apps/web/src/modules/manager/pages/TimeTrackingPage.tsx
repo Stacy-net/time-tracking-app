@@ -33,7 +33,7 @@ export const TimeTrackingPage = () => {
     if (isError) {
       toast({ variant: 'destructive', ...TOAST_MESSAGES.MANAGER.LOAD_FAILED });
     }
-  }, [isError]);
+  }, [isError, toast]);
 
   return (
     <div className="p-6 pt-12 space-y-4 bg-white">
