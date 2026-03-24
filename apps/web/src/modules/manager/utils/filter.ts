@@ -1,5 +1,11 @@
 import type { EmployeeRow } from '../types/time-tracking-types';
-import type { FilterState } from '../types/filters.types';
+import type { FilterState, RangeFilter } from '../types/filters.types';
+
+function inRange(value: number, range: RangeFilter): boolean {
+  if (range.min !== null && value < range.min) return false;
+  if (range.max !== null && value > range.max) return false;
+  return true;
+}
 
 export function filterEmployees(employees: EmployeeRow[], filters: FilterState): EmployeeRow[] {
   return employees
@@ -33,15 +39,49 @@ export function filterEmployees(employees: EmployeeRow[], filters: FilterState):
       return { ...employee, projects, total, billableHours, nonBillableHours, employedTimePercent };
     })
 
-    .filter(employee => employee.projects.length > 0);
+    .filter(employee => {
+      if (employee.projects.length === 0) return false;
+
+      if (filters.format && employee.format !== filters.format) return false;
+
+      if (!inRange(employee.total, filters.total)) return false;
+
+      if (!inRange(employee.employedTimePercent, filters.employedTime)) return false;
+
+      if (!inRange(employee.ptoHours, filters.ptoHours)) return false;
+
+      for (const [weekStr, range] of Object.entries(filters.weeks)) {
+        const weekNum = Number(weekStr);
+        const weekTotal = employee.projects.reduce(
+          (sum, p) => sum + (p.weekHours[weekNum] ?? 0),
+          0
+        );
+        if (!inRange(weekTotal, range)) return false;
+      }
+
+      return true;
+    });
 }
 
 export function hasActiveFilters(filters: FilterState): boolean {
-  return filters.employees.length > 0 || filters.projects.length > 0 || filters.pms.length > 0;
+  return (
+    filters.employees.length > 0 ||
+    filters.projects.length > 0 ||
+    filters.pms.length > 0 ||
+    filters.format !== null ||
+    filters.total.min !== null ||
+    filters.total.max !== null ||
+    filters.employedTime.min !== null ||
+    filters.employedTime.max !== null ||
+    filters.ptoHours.min !== null ||
+    filters.ptoHours.max !== null ||
+    Object.keys(filters.weeks).length > 0
+  );
 }
 
 export const getValidFilters = (filters: FilterState, employees: EmployeeRow[]): FilterState => {
   return {
+    ...filters,
     employees: filters.employees.filter(id => employees.some(e => e.employeeId === id)),
     projects: filters.projects.filter(id =>
       employees.flatMap(e => e.projects).some(p => p.projectId === id)
