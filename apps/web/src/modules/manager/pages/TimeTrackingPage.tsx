@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Search, Funnel, IdCard, FileText, CircleUserRound } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useManagerAnalytics } from '../hooks/useManagerAnalytics';
@@ -6,7 +6,7 @@ import { TimeTrackingTable } from '../components/TimeTrackingTable';
 import { EmployeeCard } from '../components/EmployeeCard';
 import { EmployeeDrawer } from '../components/EmployeeDrawer';
 import type { EmployeeRow } from '../types/time-tracking-types';
-import { filterEmployees, hasActiveFilters } from '../utils/filter';
+import { filterEmployees, hasActiveFilters, getValidFilters } from '../utils/filter';
 import { FilterPanel } from '../components/FilterPanel';
 import { FilterChip } from '../components/FilterChip';
 import { useFilterParams } from '../hooks/useFilterParams';
@@ -24,16 +24,31 @@ export const TimeTrackingPage = () => {
 
   const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
 
-  const filteredEmployees = useMemo(
-    () => filterEmployees(employees, filters),
-    [employees, filters]
-  );
-
   useEffect(() => {
     if (isError) {
       toast({ variant: 'destructive', ...TOAST_MESSAGES.MANAGER.LOAD_FAILED });
     }
   }, [isError, toast]);
+
+  const filteredEmployees = useMemo(() => {
+    if (!employees.length) return [];
+
+    return filterEmployees(employees, filters);
+  }, [employees, filters]);
+
+  useEffect(() => {
+    if (!employees.length) return;
+
+    const validFilters = getValidFilters(filters, employees);
+    const isDifferent =
+      validFilters.employees.join(',') !== filters.employees.join(',') ||
+      validFilters.projects.join(',') !== filters.projects.join(',') ||
+      validFilters.pms.join(',') !== filters.pms.join(',');
+
+    if (isDifferent) {
+      setFilters(validFilters);
+    }
+  }, [employees, filters, setFilters]);
 
   return (
     <div className="p-6 pt-12 space-y-4 bg-white">
@@ -133,7 +148,7 @@ export const TimeTrackingPage = () => {
         </div>
       )}
 
-      {!isError && filteredEmployees.length > 0 && (
+      {(!isError && filteredEmployees.length > 0) || isLoading ? (
         <>
           <div className="hidden lg:block">
             <TimeTrackingTable employees={filteredEmployees} weeks={weeks} isLoading={isLoading} />
@@ -154,7 +169,7 @@ export const TimeTrackingPage = () => {
                 ))}
           </div>
         </>
-      )}
+      ) : null}
 
       <EmployeeDrawer
         employee={selectedEmployee}

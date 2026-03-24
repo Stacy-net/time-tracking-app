@@ -21,7 +21,9 @@ export const FilterList = ({
   onToggle: (id: string) => void;
   emptyText?: string;
 }) => {
-  const filtered = items.filter(item => item.label.toLowerCase().includes(search.toLowerCase()));
+  const filtered = items.filter(item =>
+    item.label.toLowerCase().includes(search.trim().toLowerCase())
+  );
 
   if (filtered.length === 0) {
     return <p className="text-sm text-gray-400 text-center py-8">{emptyText}</p>;
