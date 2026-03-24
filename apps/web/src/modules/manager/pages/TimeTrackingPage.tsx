@@ -1,5 +1,15 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Search, Funnel, IdCard, FileText, CircleUserRound } from 'lucide-react';
+import {
+  Search,
+  Funnel,
+  IdCard,
+  FileText,
+  CircleUserRound,
+  Building2,
+  TreePalm,
+  Clock3,
+  Calculator,
+} from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useManagerAnalytics } from '../hooks/useManagerAnalytics';
 import { TimeTrackingTable } from '../components/TimeTrackingTable';
@@ -19,7 +29,7 @@ export const TimeTrackingPage = () => {
 
   const { toast } = useToast();
 
-  const { filters, setFilters, clearFilter, clearAllFilters } = useFilterParams();
+  const { filters, setFilters, clearFilter, clearWeek, clearAllFilters } = useFilterParams();
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(null);
 
   const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
@@ -105,6 +115,45 @@ export const TimeTrackingPage = () => {
               onRemove={() => clearFilter('pms')}
             />
           )}
+          {filters.format && (
+            <FilterChip
+              icon={<Building2 className="w-3 h-3" />}
+              label={`Format: ${filters.format}`}
+              onRemove={() => clearFilter('format')}
+            />
+          )}
+
+          {(filters.total.min !== null || filters.total.max !== null) && (
+            <FilterChip
+              icon={<Calculator className="w-3 h-3" />}
+              label={`Total: ${filters.total.min ?? ''}–${filters.total.max ?? ''}`}
+              onRemove={() => clearFilter('total')}
+            />
+          )}
+
+          {(filters.employedTime.min !== null || filters.employedTime.max !== null) && (
+            <FilterChip
+              icon={<Clock3 className="w-3 h-3" />}
+              label={`Employed: ${filters.employedTime.min ?? ''}–${filters.employedTime.max ?? ''}%`}
+              onRemove={() => clearFilter('employedTime')}
+            />
+          )}
+
+          {(filters.ptoHours.min !== null || filters.ptoHours.max !== null) && (
+            <FilterChip
+              icon={<TreePalm className="w-3 h-3" />}
+              label={`PTO: ${filters.ptoHours.min ?? ''}–${filters.ptoHours.max ?? ''}h`}
+              onRemove={() => clearFilter('ptoHours')}
+            />
+          )}
+
+          {Object.entries(filters.weeks).map(([week, range]) => (
+            <FilterChip
+              key={week}
+              label={`Week ${week}: ${range.min ?? ''}–${range.max ?? ''}`}
+              onRemove={() => clearWeek(Number(week))}
+            />
+          ))}
           <button
             onClick={clearAllFilters}
             className="text-sm text-gray-400 hover:text-gray-600 underline"
