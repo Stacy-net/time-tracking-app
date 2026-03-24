@@ -53,14 +53,14 @@ export const FilterPanel = ({ employees, filters, onFiltersChange, children, wee
     new Map(employees.flatMap(e => e.projects).map(p => [p.projectId, p])).values()
   );
 
-  const allPms = Array.from(new Set(employees.flatMap(e => e.projects).map(p => p.pmName))).filter(
-    pm => pm !== '—'
+  const allPms = Array.from(
+    new Map(
+      employees
+        .flatMap(e => e.projects)
+        .filter(p => p.pmId !== null)
+        .map(p => [p.pmId, { id: p.pmId!, name: p.pmName, avatar: p.pmAvatar }])
+    ).values()
   );
-
-  const getPmAvatar = (pmName: string) => {
-    const project = employees.flatMap(e => e.projects).find(p => p.pmName === pmName);
-    return project?.pmAvatar ?? null;
-  };
 
   const toggle = (key: keyof FilterState, value: string) => {
     const current = filters[key];
@@ -151,9 +151,9 @@ export const FilterPanel = ({ employees, filters, onFiltersChange, children, wee
               {activeCategory === 'pms' && (
                 <FilterList
                   items={allPms.map(pm => ({
-                    id: pm,
-                    label: pm,
-                    avatar: getPmAvatar(pm),
+                    id: pm.id,
+                    label: pm.name,
+                    avatar: pm.avatar,
                   }))}
                   selected={filters.pms}
                   search={search}
