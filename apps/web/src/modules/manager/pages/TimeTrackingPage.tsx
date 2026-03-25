@@ -9,6 +9,7 @@ import {
   TreePalm,
   Clock3,
   Calculator,
+  X,
 } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useManagerAnalytics } from '../hooks/useManagerAnalytics';
@@ -16,10 +17,16 @@ import { TimeTrackingTable } from '../components/TimeTrackingTable';
 import { EmployeeCard } from '../components/EmployeeCard';
 import { EmployeeDrawer } from '../components/EmployeeDrawer';
 import type { EmployeeRow } from '../types/time-tracking-types';
-import { filterEmployees, hasActiveFilters, getValidFilters } from '../utils/filter';
+import {
+  filterEmployees,
+  searchEmployees,
+  hasActiveFilters,
+  getValidFilters,
+} from '../utils/filter';
 import { FilterPanel } from '../components/FilterPanel';
 import { FilterChip } from '../components/FilterChip';
 import { useFilterParams } from '../hooks/useFilterParams';
+import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '@hooks/use-toast';
 import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
 import { formatHours } from '../utils/filter';
@@ -33,6 +40,9 @@ export const TimeTrackingPage = () => {
   const { filters, setFilters, clearFilter, clearWeek, clearAllFilters } = useFilterParams();
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(null);
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedQuery = useDebounce(searchQuery, 300);
+
   const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
 
   useEffect(() => {
@@ -43,9 +53,9 @@ export const TimeTrackingPage = () => {
 
   const filteredEmployees = useMemo(() => {
     if (!employees.length) return [];
-
-    return filterEmployees(employees, filters);
-  }, [employees, filters]);
+    const filtered = filterEmployees(employees, filters);
+    return searchEmployees(filtered, debouncedQuery);
+  }, [employees, filters, debouncedQuery]);
 
   useEffect(() => {
     if (!employees.length) return;
@@ -93,10 +103,21 @@ export const TimeTrackingPage = () => {
         <div className="relative">
           <input
             type="text"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search by employee, project, or PM..."
             className="pl-3 pr-10 py-2 border border-gray-200 rounded-sm text-sm w-80 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          {searchQuery ? (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2"
+            >
+              <X className="w-4 h-4 text-gray-400 hover:text-gray-600" />
+            </button>
+          ) : (
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          )}
         </div>
       </div>
 
@@ -190,14 +211,21 @@ export const TimeTrackingPage = () => {
       {!isLoading && !isError && filteredEmployees.length === 0 && (
         <div className="text-center py-16 text-gray-400">
           <p className="text-lg font-medium">
-            {hasActiveFilters(filters)
-              ? 'No data for the selected filters'
-              : 'No data available for this month'}
+            {debouncedQuery && !hasActiveFilters(filters)
+              ? 'No data for your search query'
+              : hasActiveFilters(filters) || debouncedQuery
+                ? 'No data for the selected filters'
+                : 'No data available for this month'}
           </p>
           <p className="text-sm mt-1">
-            {' '}
-            {hasActiveFilters(filters) ? (
-              <button onClick={clearAllFilters} className="underline hover:text-gray-600">
+            {hasActiveFilters(filters) || debouncedQuery ? (
+              <button
+                onClick={() => {
+                  clearAllFilters();
+                  setSearchQuery('');
+                }}
+                className="underline hover:text-gray-600 cursor-pointer"
+              >
                 Clear all filters
               </button>
             ) : (
