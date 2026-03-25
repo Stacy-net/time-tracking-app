@@ -7,6 +7,7 @@ export class MyProjectDto {
 
   myPosition: UserProjectPositionDto;
   membersCount: number;
+  totalHours: number;
 
   projectManager?: {
     id: string;

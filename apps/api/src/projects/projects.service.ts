@@ -48,6 +48,11 @@ export class ProjectsService {
                 },
               },
             },
+            timeFrames: {
+              select: {
+                hours: true,
+              },
+            },
           },
         },
       },
@@ -61,6 +66,7 @@ export class ProjectsService {
       status: mapProjectStatus(up.project.status),
       myPosition: up.position as UserProjectPositionDto,
       membersCount: up.project.users.length,
+      totalHours: up.project.timeFrames.reduce((sum, t) => sum + Number(t.hours), 0),
       projectManager: up.project.projectManager
         ? {
             id: up.project.projectManager.id,
