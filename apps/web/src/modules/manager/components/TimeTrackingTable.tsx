@@ -1,5 +1,5 @@
 import { useReactTable, getCoreRowModel, flexRender } from '@tanstack/react-table';
-
+import { cn } from '@lib/utils';
 import { useMemo } from 'react';
 import type { WeekInfo } from '@/shared/utils/weeks.utils';
 import type { EmployeeRow } from '../types/time-tracking-types';
@@ -58,13 +58,21 @@ export const TimeTrackingTable = ({ employees, weeks, isLoading = false }: Props
         </thead>
         <tbody className="bg-white">
           {table.getRowModel().rows.map((row, rowIndex) => {
-            const { isFirstInGroup, groupSize, employeeId } = row.original;
+            const { isFirstInGroup, groupSize, employeeId, rowType } = row.original;
             const rows = table.getRowModel().rows;
             const isLastInGroup =
               rowIndex === rows.length - 1 || rows[rowIndex + 1].original.employeeId !== employeeId;
 
+            const isWeekTotalRow = rowType === 'weekTotal';
+
             return (
-              <tr key={row.id} className={isLastInGroup ? 'border-b-1 border-gray-300' : ''}>
+              <tr
+                key={row.id}
+                className={cn(
+                  isLastInGroup ? 'border-b border-gray-300' : '',
+                  isWeekTotalRow ? 'bg-gray-50' : ''
+                )}
+              >
                 {row.getVisibleCells().map(cell => {
                   const columnId = cell.column.id;
                   const isMergedColumn = [
@@ -77,6 +85,21 @@ export const TimeTrackingTable = ({ employees, weeks, isLoading = false }: Props
 
                   if (isMergedColumn && !isFirstInGroup) {
                     return null;
+                  }
+
+                  if (isWeekTotalRow && !columnId.startsWith('week-') && columnId !== 'project') {
+                    return null;
+                  }
+
+                  if (isWeekTotalRow && columnId === 'project') {
+                    return (
+                      <td
+                        key={cell.id}
+                        className="px-4 py-2 border-r border-gray-200 text-xs text-gray-400 font-medium"
+                      >
+                        Weekly total
+                      </td>
+                    );
                   }
 
                   return (

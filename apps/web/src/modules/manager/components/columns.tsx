@@ -92,8 +92,20 @@ export const createColumns = (weeks: WeekInfo[]) => [
 export const createWeekCell =
   (weekNumber: number) =>
   ({ row }: CellContext<FlatRow, unknown>) => {
-    const hours = row.original.weekHours[weekNumber] ?? 0;
-    const { projectName, projectColor } = row.original;
+    const { rowType, weekHours, weekTotals, projectName, projectColor } = row.original;
+
+    if (rowType === 'weekTotal') {
+      const total = weekTotals[weekNumber] ?? 0;
+      return (
+        <div className="flex justify-start min-w-[140px]">
+          <span className="text-sm tabular-nums font-medium text-gray-700">
+            {total === 0 ? '—' : total.toFixed(2)}
+          </span>
+        </div>
+      );
+    }
+
+    const hours = weekHours[weekNumber] ?? 0;
     return (
       <div className="flex gap-2 items-center min-w-[140px]">
         <ProjectBadge name={projectName} color={projectColor} />

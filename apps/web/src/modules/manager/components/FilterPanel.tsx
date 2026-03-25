@@ -14,6 +14,8 @@ import type { WeekInfo } from '@/shared/utils/weeks.utils';
 import type { FilterState } from '../types/filters.types';
 import type { EmployeeRow } from '../types/time-tracking-types';
 import { FilterList } from './FilterList';
+import { MinMaxFilter } from './MinMaxFilter';
+import { ToggleFilter } from './ToggleFilter';
 
 type Category = {
   id: keyof FilterState | string;
@@ -62,13 +64,23 @@ export const FilterPanel = ({ employees, filters, onFiltersChange, children, wee
     ).values()
   );
 
-  const toggle = (key: keyof FilterState, value: string) => {
+  const toggle = (key: 'employees' | 'projects' | 'pms', value: string) => {
     const current = filters[key];
     const updated = current.includes(value)
-      ? current.filter(v => v !== value)
+      ? current.filter((v: string) => v !== value)
       : [...current, value];
     onFiltersChange({ ...filters, [key]: updated });
   };
+
+  const getWeekValues = (weekNum: number) =>
+    Array.from(
+      new Set(
+        employees.flatMap(e => e.projects.reduce((sum, p) => sum + (p.weekHours[weekNum] ?? 0), 0))
+      )
+    ).sort((a, b) => a - b);
+
+  const numericValues = (key: 'total' | 'employedTimePercent' | 'ptoHours') =>
+    Array.from(new Set(employees.map(e => e[key]))).sort((a, b) => a - b);
 
   return (
     <Popover>
@@ -101,26 +113,52 @@ export const FilterPanel = ({ employees, filters, onFiltersChange, children, wee
                 ) : null}
                 <span>{cat.label}</span>
 
-                {filters[cat.id as keyof FilterState]?.length > 0 && (
-                  <span className="ml-auto text-xs bg-gray-200 rounded-full px-1.5 py-0.5">
-                    {filters[cat.id as keyof FilterState].length}
-                  </span>
-                )}
+                {(() => {
+                  let count = 0;
+
+                  if (cat.id === 'format') {
+                    count = filters.format ? 1 : 0;
+                  } else if (cat.id === 'total') {
+                    count = filters.total.min !== null || filters.total.max !== null ? 1 : 0;
+                  } else if (cat.id === 'employedTime') {
+                    count =
+                      filters.employedTime.min !== null || filters.employedTime.max !== null
+                        ? 1
+                        : 0;
+                  } else if (cat.id === 'ptoHours') {
+                    count = filters.ptoHours.min !== null || filters.ptoHours.max !== null ? 1 : 0;
+                  } else if (cat.id.startsWith('week-')) {
+                    const weekNum = Number(cat.id.replace('week-', ''));
+                    const range = filters.weeks[weekNum];
+                    count = range ? 1 : 0;
+                  } else {
+                    count = (filters[cat.id as keyof FilterState] as string[])?.length ?? 0;
+                  }
+
+                  return count > 0 ? (
+                    <span className="ml-auto text-xs bg-gray-200 rounded-full px-1.5 py-0.5">
+                      {count}
+                    </span>
+                  ) : null;
+                })()}
               </button>
             ))}
           </div>
 
           <div className="flex-1 flex flex-col min-h-[300px] max-h-[480px]">
             <div className="p-2 border-b border-gray-100">
-              <Input
-                placeholder="Search..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                className="h-8 text-sm"
-              />
+              {!activeCategory.startsWith('week-') &&
+                !['total', 'employedTime', 'ptoHours', 'format'].includes(activeCategory) && (
+                  <Input
+                    placeholder="Search..."
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    className="h-8 text-sm"
+                  />
+                )}
             </div>
 
-            <div className="overflow-y-auto flex-1 py-1">
+            <div className="overflow-y-auto flex-1">
               {activeCategory === 'employees' && (
                 <FilterList
                   items={employees.map(e => ({
@@ -159,6 +197,64 @@ export const FilterPanel = ({ employees, filters, onFiltersChange, children, wee
                   search={search}
                   onToggle={name => toggle('pms', name)}
                   emptyText="No results found"
+                />
+              )}
+
+              {activeCategory.startsWith('week-') &&
+                (() => {
+                  const weekNum = Number(activeCategory.replace('week-', ''));
+                  const range = filters.weeks[weekNum] ?? { min: null, max: null };
+                  return (
+                    <MinMaxFilter
+                      values={getWeekValues(weekNum)}
+                      min={range.min}
+                      max={range.max}
+                      onChange={(min, max) => {
+                        const updated = { ...filters.weeks };
+                        if (min === null && max === null) delete updated[weekNum];
+                        else updated[weekNum] = { min, max };
+                        onFiltersChange({ ...filters, weeks: updated });
+                      }}
+                    />
+                  );
+                })()}
+
+              {activeCategory === 'total' && (
+                <MinMaxFilter
+                  values={numericValues('total')}
+                  min={filters.total.min}
+                  max={filters.total.max}
+                  onChange={(min, max) => onFiltersChange({ ...filters, total: { min, max } })}
+                />
+              )}
+
+              {activeCategory === 'employedTime' && (
+                <MinMaxFilter
+                  values={numericValues('employedTimePercent')}
+                  min={filters.employedTime.min}
+                  max={filters.employedTime.max}
+                  onChange={(min, max) =>
+                    onFiltersChange({ ...filters, employedTime: { min, max } })
+                  }
+                />
+              )}
+
+              {activeCategory === 'ptoHours' && (
+                <MinMaxFilter
+                  values={numericValues('ptoHours')}
+                  min={filters.ptoHours.min}
+                  max={filters.ptoHours.max}
+                  onChange={(min, max) => onFiltersChange({ ...filters, ptoHours: { min, max } })}
+                />
+              )}
+
+              {activeCategory === 'format' && (
+                <ToggleFilter
+                  options={['Full-time', 'Part-time']}
+                  selected={filters.format}
+                  onToggle={value =>
+                    onFiltersChange({ ...filters, format: value as FilterState['format'] })
+                  }
                 />
               )}
             </div>

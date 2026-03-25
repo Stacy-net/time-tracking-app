@@ -13,19 +13,34 @@ export type FlatRow = ProjectRow & {
   billableHours: number;
   nonBillableHours: number;
   totalMonthHours: number;
+  rowType: 'project' | 'weekTotal';
+  weekTotals: Record<number, number>;
 };
 
 export function flattenEmployees(employees: EmployeeRow[]): FlatRow[] {
   const result: FlatRow[] = [];
 
-  for (const { projects, ...employeeFields } of employees) {
+  for (const employee of employees) {
+    const { projects, weeklyTotalAllProjects, ...employeeFields } = employee;
+
     projects.forEach((project, index) => {
       result.push({
         ...project,
         ...employeeFields,
         isFirstInGroup: index === 0,
-        groupSize: projects.length,
+        groupSize: projects.length + 1,
+        rowType: 'project',
+        weekTotals: { ...weeklyTotalAllProjects },
       });
+    });
+
+    result.push({
+      ...projects[0],
+      ...employeeFields,
+      isFirstInGroup: false,
+      groupSize: projects.length + 1,
+      rowType: 'weekTotal',
+      weekTotals: { ...weeklyTotalAllProjects },
     });
   }
 
