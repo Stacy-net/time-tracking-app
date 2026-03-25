@@ -155,13 +155,6 @@ export const TimeTrackingPage = () => {
             />
           )}
 
-          {/* {Object.entries(filters.weeks).map(([week, range]) => (
-            <FilterChip
-              key={week}
-              label={`Week ${formatRange(range.min, range.max)}`}
-              onRemove={() => clearWeek(Number(week))}
-            />
-          ))} */}
           {Object.entries(filters.weeks).map(([weekStr, range]) => {
             const weekNum = Number(weekStr);
             const weekLabel = `Week ${weekNum}: ${formatRange(range.min, range.max)}`;

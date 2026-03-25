@@ -23,7 +23,6 @@ export function flattenEmployees(employees: EmployeeRow[]): FlatRow[] {
   for (const employee of employees) {
     const { projects, weeklyTotalAllProjects, ...employeeFields } = employee;
 
-    // Для кожного проекту рендеримо рядок
     projects.forEach((project, index) => {
       result.push({
         ...project,
