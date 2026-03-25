@@ -22,6 +22,7 @@ import { FilterChip } from '../components/FilterChip';
 import { useFilterParams } from '../hooks/useFilterParams';
 import { useToast } from '@hooks/use-toast';
 import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
+import { formatHours } from '../utils/filter';
 
 export const TimeTrackingPage = () => {
   const year = 2026;
@@ -59,6 +60,13 @@ export const TimeTrackingPage = () => {
       setFilters(validFilters);
     }
   }, [employees, filters, setFilters]);
+
+  const formatRange = (min: number | null, max: number | null) => {
+    if (min !== null && max !== null) return `${formatHours(min)}–${formatHours(max)}`;
+    if (min !== null) return `≥ ${formatHours(min)}`;
+    if (max !== null) return `≤ ${formatHours(max)}`;
+    return '';
+  };
 
   return (
     <div className="p-6 pt-12 space-y-4 bg-white">
@@ -126,7 +134,7 @@ export const TimeTrackingPage = () => {
           {(filters.total.min !== null || filters.total.max !== null) && (
             <FilterChip
               icon={<Calculator className="w-3 h-3" />}
-              label={`Total: ${filters.total.min ?? ''}–${filters.total.max ?? ''}`}
+              label={`Total: ${formatRange(filters.total.min, filters.total.max)}`}
               onRemove={() => clearFilter('total')}
             />
           )}
@@ -134,7 +142,7 @@ export const TimeTrackingPage = () => {
           {(filters.employedTime.min !== null || filters.employedTime.max !== null) && (
             <FilterChip
               icon={<Clock3 className="w-3 h-3" />}
-              label={`Employed: ${filters.employedTime.min ?? ''}–${filters.employedTime.max ?? ''}%`}
+              label={`Employed: ${formatRange(filters.employedTime.min, filters.employedTime.max)}%`}
               onRemove={() => clearFilter('employedTime')}
             />
           )}
@@ -142,18 +150,27 @@ export const TimeTrackingPage = () => {
           {(filters.ptoHours.min !== null || filters.ptoHours.max !== null) && (
             <FilterChip
               icon={<TreePalm className="w-3 h-3" />}
-              label={`PTO: ${filters.ptoHours.min ?? ''}–${filters.ptoHours.max ?? ''}h`}
+              label={`PTO: ${formatRange(filters.ptoHours.min, filters.ptoHours.max)}h`}
               onRemove={() => clearFilter('ptoHours')}
             />
           )}
 
-          {Object.entries(filters.weeks).map(([week, range]) => (
+          {/* {Object.entries(filters.weeks).map(([week, range]) => (
             <FilterChip
               key={week}
-              label={`Week ${week}: ${range.min ?? ''}–${range.max ?? ''}`}
+              label={`Week ${formatRange(range.min, range.max)}`}
               onRemove={() => clearWeek(Number(week))}
             />
-          ))}
+          ))} */}
+          {Object.entries(filters.weeks).map(([weekStr, range]) => {
+            const weekNum = Number(weekStr);
+            const weekLabel = `Week ${weekNum}: ${formatRange(range.min, range.max)}`;
+
+            return (
+              <FilterChip key={weekNum} label={weekLabel} onRemove={() => clearWeek(weekNum)} />
+            );
+          })}
+
           <button
             onClick={clearAllFilters}
             className="text-sm text-gray-400 hover:text-gray-600 underline"

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
+import { formatHours } from '../utils/filter';
 
 type Props = {
   values: number[];
@@ -15,26 +16,31 @@ export const MinMaxFilter = ({ values, min, max, onChange }: Props) => {
   const [mode, setMode] = useState<Mode>('min');
 
   const handleSelect = (value: number) => {
-    if (mode === 'min') onChange(value, max);
-    else onChange(min, value);
+    if (mode === 'min') {
+      if (max !== null && value > max) return;
+      onChange(value, max);
+    } else {
+      if (min !== null && value < min) return;
+      onChange(min, value);
+    }
   };
 
-  const formatNumber = (value: number) => {
-    return value.toLocaleString(undefined, {
-      maximumFractionDigits: 2,
-    });
+  const isDisabled = (val: number) => {
+    if (mode === 'min' && max !== null && val > max) return true;
+    if (mode === 'max' && min !== null && val < min) return true;
+    return false;
   };
 
   return (
-    <div className="flex flex-col max-h-[480px]">
-      <div className="flex justify-center gap-2 sticky top-0 bg-white z-10">
+    <div className="flex flex-col">
+      <div className="flex justify-center gap-2 sticky top-0 bg-white z-10 border-b border-gray-100 py-2">
         <Button
           variant={mode === 'min' ? 'default' : 'outline'}
           size="sm"
           className="px-3 min-w-[90px]"
           onClick={() => setMode('min')}
         >
-          {min !== null ? `Min: ${formatNumber(min)}` : 'Minimum'}
+          {min !== null ? `Min: ${formatHours(min)}` : 'Minimum'}
         </Button>
         <Button
           variant={mode === 'max' ? 'default' : 'outline'}
@@ -42,7 +48,7 @@ export const MinMaxFilter = ({ values, min, max, onChange }: Props) => {
           className="px-3 min-w-[90px]"
           onClick={() => setMode('max')}
         >
-          {max !== null ? `Max: ${formatNumber(max)}` : 'Maximum'}
+          {max !== null ? `Max: ${formatHours(max)}` : 'Maximum'}
         </Button>
       </div>
 
@@ -59,9 +65,10 @@ export const MinMaxFilter = ({ values, min, max, onChange }: Props) => {
               onClick={() => handleSelect(val)}
               className={cn(
                 'w-full text-left px-3 py-1.5 text-sm rounded hover:bg-gray-50 flex items-center gap-2',
+                !isDisabled(val) && 'hover:bg-gray-50',
                 isSelected && 'bg-gray-100 font-medium',
-                isInRange && !isSelected && 'text-gray-900',
-                !isInRange && 'text-gray-400'
+                isInRange && !isSelected && !isDisabled(val) && 'text-gray-900',
+                (isDisabled(val) || !isInRange) && 'text-gray-400'
               )}
             >
               <span
@@ -72,7 +79,7 @@ export const MinMaxFilter = ({ values, min, max, onChange }: Props) => {
                   !isInRange && 'bg-transparent'
                 )}
               />
-              {formatNumber(val)}
+              {formatHours(val)}
             </button>
           );
         })}

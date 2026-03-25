@@ -16,6 +16,31 @@ export function filterEmployees(employees: EmployeeRow[], filters: FilterState):
     })
 
     .map(employee => {
+      const weeklyTotal: Record<number, number> = {};
+      const allWeeks = Object.keys(employee.projects[0]?.weekHours ?? {}).map(Number);
+
+      allWeeks.forEach(weekNum => {
+        weeklyTotal[weekNum] = employee.projects.reduce(
+          (sum, p) => sum + (p.weekHours[weekNum] ?? 0),
+          0
+        );
+      });
+
+      return {
+        ...employee,
+        weeklyTotalAllProjects: weeklyTotal,
+      };
+    })
+
+    .filter(employee => {
+      for (const [weekStr, range] of Object.entries(filters.weeks)) {
+        const weekNum = Number(weekStr);
+        if (!inRange(employee.weeklyTotalAllProjects[weekNum] ?? 0, range)) return false;
+      }
+      return true;
+    })
+
+    .map(employee => {
       let projects = employee.projects;
 
       if (filters.projects.length > 0) {
@@ -36,29 +61,24 @@ export function filterEmployees(employees: EmployeeRow[], filters: FilterState):
       const employedTimePercent =
         employee.totalMonthHours > 0 ? Math.round((total / employee.totalMonthHours) * 100) : 0;
 
-      return { ...employee, projects, total, billableHours, nonBillableHours, employedTimePercent };
+      return {
+        ...employee,
+        projects,
+        total,
+        billableHours,
+        nonBillableHours,
+        employedTimePercent,
+
+        weeklyTotal: { ...employee.weeklyTotalAllProjects },
+      };
     })
 
     .filter(employee => {
       if (employee.projects.length === 0) return false;
-
       if (filters.format && employee.format !== filters.format) return false;
-
       if (!inRange(employee.total, filters.total)) return false;
-
       if (!inRange(employee.employedTimePercent, filters.employedTime)) return false;
-
       if (!inRange(employee.ptoHours, filters.ptoHours)) return false;
-
-      for (const [weekStr, range] of Object.entries(filters.weeks)) {
-        const weekNum = Number(weekStr);
-        const weekTotal = employee.projects.reduce(
-          (sum, p) => sum + (p.weekHours[weekNum] ?? 0),
-          0
-        );
-        if (!inRange(weekTotal, range)) return false;
-      }
-
       return true;
     });
 }
@@ -89,3 +109,6 @@ export const getValidFilters = (filters: FilterState, employees: EmployeeRow[]):
     pms: filters.pms.filter(id => employees.flatMap(e => e.projects).some(p => p.pmId === id)),
   };
 };
+
+export const formatHours = (value: number): string =>
+  value.toLocaleString(undefined, { maximumFractionDigits: 2 });

@@ -23,6 +23,7 @@ export type EmployeeRow = {
   billableHours: number;
   nonBillableHours: number;
   totalMonthHours: number;
+  weeklyTotalAllProjects?: Record<number, number>;
 };
 
 export type RawTimeFrame = {

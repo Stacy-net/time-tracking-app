@@ -158,7 +158,7 @@ export const FilterPanel = ({ employees, filters, onFiltersChange, children, wee
                 )}
             </div>
 
-            <div className="overflow-y-auto flex-1 py-1">
+            <div className="overflow-y-auto flex-1">
               {activeCategory === 'employees' && (
                 <FilterList
                   items={employees.map(e => ({
