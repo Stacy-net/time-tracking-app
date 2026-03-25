@@ -87,10 +87,10 @@ export const FilterPanel = ({ employees, filters, onFiltersChange, children, wee
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-[480px] p-0 flex"
+        className="max-w-[480px] w-full p-0 flex"
         onOpenAutoFocus={e => e.preventDefault()}
       >
-        <div className="flex">
+        <div className="flex flex-col sm:flex-row">
           <div className="w-[180px] border-r border-gray-100 py-2 shrink-0">
             {CATEGORIES.map(cat => (
               <button
