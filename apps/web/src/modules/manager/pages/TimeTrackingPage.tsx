@@ -1,18 +1,54 @@
-import { useState } from 'react';
-import { Search, Funnel } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Search, Funnel, IdCard, FileText, CircleUserRound } from 'lucide-react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useManagerAnalytics } from '../hooks/useManagerAnalytics';
 import { TimeTrackingTable } from '../components/TimeTrackingTable';
 import { EmployeeCard } from '../components/EmployeeCard';
 import { EmployeeDrawer } from '../components/EmployeeDrawer';
 import type { EmployeeRow } from '../types/time-tracking-types';
+import { filterEmployees, hasActiveFilters, getValidFilters } from '../utils/filter';
+import { FilterPanel } from '../components/FilterPanel';
+import { FilterChip } from '../components/FilterChip';
+import { useFilterParams } from '../hooks/useFilterParams';
+import { useToast } from '@hooks/use-toast';
+import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
 
 export const TimeTrackingPage = () => {
   const year = 2026;
   const month = 3;
+
+  const { toast } = useToast();
+
+  const { filters, setFilters, clearFilter, clearAllFilters } = useFilterParams();
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(null);
 
   const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
+
+  useEffect(() => {
+    if (isError) {
+      toast({ variant: 'destructive', ...TOAST_MESSAGES.MANAGER.LOAD_FAILED });
+    }
+  }, [isError, toast]);
+
+  const filteredEmployees = useMemo(() => {
+    if (!employees.length) return [];
+
+    return filterEmployees(employees, filters);
+  }, [employees, filters]);
+
+  useEffect(() => {
+    if (!employees.length) return;
+
+    const validFilters = getValidFilters(filters, employees);
+    const isDifferent =
+      validFilters.employees.join(',') !== filters.employees.join(',') ||
+      validFilters.projects.join(',') !== filters.projects.join(',') ||
+      validFilters.pms.join(',') !== filters.pms.join(',');
+
+    if (isDifferent) {
+      setFilters(validFilters);
+    }
+  }, [employees, filters, setFilters]);
 
   return (
     <div className="p-6 pt-12 space-y-4 bg-white">
@@ -25,9 +61,17 @@ export const TimeTrackingPage = () => {
       </div>
 
       <div className="flex items-center gap-2">
-        <button className="p-2 border border-gray-200 rounded-sm hover:bg-gray-50">
-          <Funnel className="w-4 h-4 text-gray-500" />
-        </button>
+        <FilterPanel
+          employees={employees}
+          filters={filters}
+          onFiltersChange={setFilters}
+          weeks={weeks}
+        >
+          <button className="p-2 border border-gray-200 rounded-sm hover:bg-gray-50">
+            <Funnel className="w-4 h-4 text-gray-500" />
+          </button>
+        </FilterPanel>
+
         <div className="relative">
           <input
             type="text"
@@ -37,6 +81,38 @@ export const TimeTrackingPage = () => {
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         </div>
       </div>
+
+      {hasActiveFilters(filters) && (
+        <div className="flex items-center gap-2 flex-wrap">
+          {filters.employees.length > 0 && (
+            <FilterChip
+              icon={<IdCard className="w-3 h-3" />}
+              label={`Employee +${filters.employees.length}`}
+              onRemove={() => clearFilter('employees')}
+            />
+          )}
+          {filters.projects.length > 0 && (
+            <FilterChip
+              icon={<FileText className="w-3 h-3" />}
+              label={`Projects +${filters.projects.length}`}
+              onRemove={() => clearFilter('projects')}
+            />
+          )}
+          {filters.pms.length > 0 && (
+            <FilterChip
+              icon={<CircleUserRound className="w-3 h-3" />}
+              label={`PM +${filters.pms.length}`}
+              onRemove={() => clearFilter('pms')}
+            />
+          )}
+          <button
+            onClick={clearAllFilters}
+            className="text-sm text-gray-400 hover:text-gray-600 underline"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
 
       {isError && (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
@@ -52,17 +128,30 @@ export const TimeTrackingPage = () => {
         </div>
       )}
 
-      {!isLoading && !isError && employees.length === 0 && (
+      {!isLoading && !isError && filteredEmployees.length === 0 && (
         <div className="text-center py-16 text-gray-400">
-          <p className="text-lg font-medium">No data available for this month</p>
-          <p className="text-sm mt-1">Try selecting a different month</p>
+          <p className="text-lg font-medium">
+            {hasActiveFilters(filters)
+              ? 'No data for the selected filters'
+              : 'No data available for this month'}
+          </p>
+          <p className="text-sm mt-1">
+            {' '}
+            {hasActiveFilters(filters) ? (
+              <button onClick={clearAllFilters} className="underline hover:text-gray-600">
+                Clear all filters
+              </button>
+            ) : (
+              'Try selecting a different month'
+            )}
+          </p>
         </div>
       )}
 
-      {!isError && (
+      {(!isError && filteredEmployees.length > 0) || isLoading ? (
         <>
           <div className="hidden lg:block">
-            <TimeTrackingTable employees={employees} weeks={weeks} isLoading={isLoading} />
+            <TimeTrackingTable employees={filteredEmployees} weeks={weeks} isLoading={isLoading} />
           </div>
 
           <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -70,7 +159,7 @@ export const TimeTrackingPage = () => {
               ? Array(4)
                   .fill(null)
                   .map((_, i) => <Skeleton key={i} className="h-36 w-full rounded-lg" />)
-              : employees.map(employee => (
+              : filteredEmployees.map(employee => (
                   <EmployeeCard
                     key={employee.employeeId}
                     employee={employee}
@@ -80,7 +169,7 @@ export const TimeTrackingPage = () => {
                 ))}
           </div>
         </>
-      )}
+      ) : null}
 
       <EmployeeDrawer
         employee={selectedEmployee}

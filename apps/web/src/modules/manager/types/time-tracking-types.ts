@@ -3,6 +3,7 @@ export type ProjectRow = {
   projectName: string;
   projectEmoji: string | null;
   billingType: 'BILLABLE' | 'NON_BILLABLE';
+  pmId: string | null;
   pmName: string;
   pmAvatar: string | null;
   weekHours: Record<number, number>;

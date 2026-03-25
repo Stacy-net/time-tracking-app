@@ -119,6 +119,7 @@ export function transformTimeFrames(
           projectColor: getColor(project.id),
           billingType: project.billingType,
 
+          pmId: project.projectManager?.id ?? null,
           pmName: project.projectManager?.realName ?? '—',
           pmAvatar: project.projectManager?.avatarUrl ?? null,
 
