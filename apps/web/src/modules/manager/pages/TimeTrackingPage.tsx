@@ -109,7 +109,7 @@ export const TimeTrackingPage = () => {
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder={isMobile ? 'Search...' : 'Search by employee, project, or PM...'}
-            className="pl-3 pr-10 py-2 border border-gray-200 rounded-sm text-sm w-80 focus:outline-none focus:ring-1 focus:ring-gray-300 w-[270px] sm:w-[320px] placeholder:truncate"
+            className="pl-3 pr-10 py-2 border border-gray-200 rounded-sm text-sm focus:outline-none focus:ring-1 focus:ring-gray-300 w-[270px] sm:w-[320px] placeholder:truncate"
           />
           {searchQuery ? (
             <button
