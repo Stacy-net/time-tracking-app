@@ -48,15 +48,19 @@ export class ProjectsService {
                 },
               },
             },
-            timeFrames: {
-              select: {
-                hours: true,
-              },
-            },
           },
         },
       },
     });
+
+    const projectIds = userProjects.map(up => up.project.id);
+    const hoursSums = await this.prisma.timeFrame.groupBy({
+      by: ['projectId'],
+      where: { projectId: { in: projectIds } },
+      _sum: { hours: true },
+    });
+
+    const hoursMap = new Map(hoursSums.map(h => [h.projectId, Number(h._sum.hours ?? 0)]));
 
     return userProjects.map(up => ({
       id: up.project.id,
@@ -66,7 +70,7 @@ export class ProjectsService {
       status: mapProjectStatus(up.project.status),
       myPosition: up.position as UserProjectPositionDto,
       membersCount: up.project.users.length,
-      totalHours: up.project.timeFrames.reduce((sum, t) => sum + Number(t.hours), 0),
+      totalHours: hoursMap.get(up.project.id) ?? 0,
       projectManager: up.project.projectManager
         ? {
             id: up.project.projectManager.id,
