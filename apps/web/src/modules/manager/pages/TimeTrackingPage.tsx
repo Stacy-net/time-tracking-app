@@ -11,6 +11,7 @@ import {
   Calculator,
   X,
 } from 'lucide-react';
+import debounce from 'lodash.debounce';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useManagerAnalytics } from '../hooks/useManagerAnalytics';
 import { TimeTrackingTable } from '../components/TimeTrackingTable';
@@ -26,7 +27,6 @@ import {
 import { FilterPanel } from '../components/FilterPanel';
 import { FilterChip } from '../components/FilterChip';
 import { useFilterParams } from '../hooks/useFilterParams';
-import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '@hooks/use-toast';
 import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
 import { formatHours } from '../utils/filter';
@@ -43,8 +43,29 @@ export const TimeTrackingPage = () => {
   const { filters, setFilters, clearFilter, clearWeek, clearAllFilters } = useFilterParams();
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(null);
 
+  const [inputValue, setInputValue] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const debouncedQuery = useDebounce(searchQuery, 300);
+
+  const debouncedSetQuery = useMemo(
+    () => debounce((value: string) => setSearchQuery(value), 300),
+    []
+  );
+
+  useEffect(() => {
+    return () => debouncedSetQuery.cancel();
+  }, [debouncedSetQuery]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setInputValue(value);
+    debouncedSetQuery(value);
+  };
+
+  const clearSearch = () => {
+    setInputValue('');
+    setSearchQuery('');
+    debouncedSetQuery.cancel();
+  };
 
   const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
 
@@ -54,11 +75,13 @@ export const TimeTrackingPage = () => {
     }
   }, [isError, toast]);
 
+  const filteredByChips = useMemo(() => {
+    return filterEmployees(employees, filters);
+  }, [employees, filters]);
+
   const filteredEmployees = useMemo(() => {
-    if (!employees.length) return [];
-    const filtered = filterEmployees(employees, filters);
-    return searchEmployees(filtered, debouncedQuery);
-  }, [employees, filters, debouncedQuery]);
+    return searchEmployees(filteredByChips, searchQuery);
+  }, [filteredByChips, searchQuery]);
 
   useEffect(() => {
     if (!employees.length) return;
@@ -106,16 +129,13 @@ export const TimeTrackingPage = () => {
         <div className="relative">
           <input
             type="text"
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
+            value={inputValue}
+            onChange={handleInputChange}
             placeholder={isMobile ? 'Search...' : 'Search by employee, project, or PM...'}
             className="pl-3 pr-10 py-2 border border-gray-200 rounded-sm text-sm focus:outline-none focus:ring-1 focus:ring-gray-300 w-[270px] sm:w-[320px] placeholder:truncate"
           />
-          {searchQuery ? (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2"
-            >
+          {inputValue ? (
+            <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
               <X className="w-4 h-4 text-gray-400 hover:text-gray-600" />
             </button>
           ) : (
@@ -214,18 +234,18 @@ export const TimeTrackingPage = () => {
       {!isLoading && !isError && filteredEmployees.length === 0 && (
         <div className="text-center py-16 text-gray-400">
           <p className="text-lg font-medium">
-            {debouncedQuery && !hasActiveFilters(filters)
+            {searchQuery && !hasActiveFilters(filters)
               ? 'No data for your search query'
-              : hasActiveFilters(filters) || debouncedQuery
+              : hasActiveFilters(filters) || searchQuery
                 ? 'No data for the selected filters'
                 : 'No data available for this month'}
           </p>
           <p className="text-sm mt-1">
-            {hasActiveFilters(filters) || debouncedQuery ? (
+            {hasActiveFilters(filters) || searchQuery ? (
               <button
                 onClick={() => {
                   clearAllFilters();
-                  setSearchQuery('');
+                  clearSearch();
                 }}
                 className="underline hover:text-gray-600 cursor-pointer"
               >
