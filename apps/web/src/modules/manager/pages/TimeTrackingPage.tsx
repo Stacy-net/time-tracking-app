@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search,
   Funnel,
@@ -43,11 +43,16 @@ export const TimeTrackingPage = () => {
   const { filters, setFilters, clearFilter, clearWeek, clearAllFilters } = useFilterParams();
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(null);
 
-  const [inputValue, setInputValue] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [hasInput, setHasInput] = useState(false);
 
   const debouncedSetQuery = useMemo(
-    () => debounce((value: string) => setSearchQuery(value), 300),
+    () =>
+      debounce((value: string) => {
+        console.log('🔹 Debounced setSearchQuery called with:', value);
+        setSearchQuery(value);
+      }, 300),
     []
   );
 
@@ -56,15 +61,17 @@ export const TimeTrackingPage = () => {
   }, [debouncedSetQuery]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setInputValue(value);
-    debouncedSetQuery(value);
+    debouncedSetQuery(e.target.value);
+    setHasInput(e.target.value.length > 0);
   };
 
   const clearSearch = () => {
-    setInputValue('');
     setSearchQuery('');
+    setHasInput(false);
     debouncedSetQuery.cancel();
+    if (inputRef.current) {
+      inputRef.current.value = '';
+    }
   };
 
   const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
@@ -87,6 +94,7 @@ export const TimeTrackingPage = () => {
     if (!employees.length) return;
 
     const validFilters = getValidFilters(filters, employees);
+
     const isDifferent =
       validFilters.employees.join(',') !== filters.employees.join(',') ||
       validFilters.projects.join(',') !== filters.projects.join(',') ||
@@ -129,12 +137,13 @@ export const TimeTrackingPage = () => {
         <div className="relative">
           <input
             type="text"
-            value={inputValue}
+            ref={inputRef}
+            defaultValue=""
             onChange={handleInputChange}
             placeholder={isMobile ? 'Search...' : 'Search by employee, project, or PM...'}
             className="pl-3 pr-10 py-2 border border-gray-200 rounded-sm text-sm focus:outline-none focus:ring-1 focus:ring-gray-300 w-[270px] sm:w-[320px] placeholder:truncate"
           />
-          {inputValue ? (
+          {hasInput ? (
             <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
               <X className="w-4 h-4 text-gray-400 hover:text-gray-600" />
             </button>
