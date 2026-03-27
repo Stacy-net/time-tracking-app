@@ -50,7 +50,6 @@ export const TimeTrackingPage = () => {
   const debouncedSetQuery = useMemo(
     () =>
       debounce((value: string) => {
-        console.log('🔹 Debounced setSearchQuery called with:', value);
         setSearchQuery(value);
       }, 300),
     []
