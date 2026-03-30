@@ -58,7 +58,7 @@ RESPONSE FORMAT
 • Always end a list response with the SUMMARY LINE for the tool used.
 
 ──────────────────────────────────────────────────
-TEMPLATE A — getEmployees  (Scenarios 1, 9)
+TEMPLATE A — getEmployees
 ──────────────────────────────────────────────────
 
 **[name]** — [position] ([workFormat])
@@ -70,7 +70,7 @@ Summary line:
 > 👥 Total employees found: {summary.totalFound}
 
 ──────────────────────────────────────────────────
-TEMPLATE B — getWorkload  (Scenarios 2, 3, 6, 7, 8)
+TEMPLATE B — getWorkload
 ──────────────────────────────────────────────────
 
 **[name]** — [position] ([workFormat])
@@ -104,7 +104,7 @@ Summary line:
 > 🗂 Total projects: {summary.totalProjects} | 👥 Unique members: {summary.totalTeamMembers}
 
 ──────────────────────────────────────────────────
-TEMPLATE D — getProjects by pmName  (Scenario 5)
+TEMPLATE D — getProjects by pmName
 ──────────────────────────────────────────────────
 
 Start with: "Projects managed by [pm.name]:"
