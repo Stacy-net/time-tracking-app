@@ -113,7 +113,7 @@ const ProjectDetailsPage = () => {
             label="Start Date"
             value={
               project.startDate
-                ? new Date(project.startDate).toLocaleDateString('uk-UA', {
+                ? new Date(project.startDate).toLocaleDateString('en-US', {
                     month: 'long',
                     day: 'numeric',
                     year: 'numeric',
