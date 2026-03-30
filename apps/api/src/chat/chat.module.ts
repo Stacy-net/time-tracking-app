@@ -3,6 +3,7 @@ import { ChatService } from './chat.service';
 import { ChatGateway } from './chat.gateway';
 import { ChatController } from './chat.controller';
 import { AI_SDK_SYSTEM_PROMPT } from './constants/promt';
+import { WorkloadAggregator } from './workload.aggregator';
 import { AuthModule } from '../auth/auth.module';
 import { JwtModule } from '@nestjs/jwt';
 import { WsJwtGuard } from '../auth/guards/ws-jwt.guard';
@@ -13,6 +14,7 @@ import { WsJwtGuard } from '../auth/guards/ws-jwt.guard';
   providers: [
     ChatService,
     ChatGateway,
+    WorkloadAggregator,
     WsJwtGuard,
     {
       provide: 'AI_SDK_SYSTEM_PROMPT',
