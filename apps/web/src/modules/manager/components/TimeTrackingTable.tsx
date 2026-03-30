@@ -1,6 +1,6 @@
 import { useReactTable, getCoreRowModel, flexRender } from '@tanstack/react-table';
 import { cn } from '@lib/utils';
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import type { WeekInfo } from '@/shared/utils/weeks.utils';
 import type { EmployeeRow } from '../types/time-tracking-types';
 import { flattenEmployees, type FlatRow } from '../utils/flatten';
@@ -13,7 +13,7 @@ type Props = {
   isLoading?: boolean;
 };
 
-export const TimeTrackingTable = ({ employees, weeks, isLoading = false }: Props) => {
+export const TimeTrackingTable = React.memo(({ employees, weeks, isLoading }: Props) => {
   const flatData = useMemo(() => flattenEmployees(employees), [employees]);
 
   const tableData = useMemo(
@@ -122,4 +122,4 @@ export const TimeTrackingTable = ({ employees, weeks, isLoading = false }: Props
       </table>
     </div>
   );
-};
+});

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { FilterState, RangeFilter } from '../types/filters.types';
 import { EMPTY_FILTERS } from '../types/filters.types';
@@ -35,16 +36,19 @@ function parseWeeks(params: URLSearchParams): Record<number, RangeFilter> {
 export const useFilterParams = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const filters: FilterState = {
-    employees: searchParams.get('employees')?.split(',').filter(Boolean) ?? [],
-    projects: searchParams.get('projects')?.split(',').filter(Boolean) ?? [],
-    pms: searchParams.get('pms')?.split(',').filter(Boolean) ?? [],
-    format: (searchParams.get('format') as FilterState['format']) ?? null,
-    total: parseRange(searchParams.get('total')),
-    employedTime: parseRange(searchParams.get('employedTime')),
-    ptoHours: parseRange(searchParams.get('ptoHours')),
-    weeks: parseWeeks(searchParams),
-  };
+  const filters = useMemo<FilterState>(
+    () => ({
+      employees: searchParams.get('employees')?.split(',').filter(Boolean) ?? [],
+      projects: searchParams.get('projects')?.split(',').filter(Boolean) ?? [],
+      pms: searchParams.get('pms')?.split(',').filter(Boolean) ?? [],
+      format: (searchParams.get('format') as FilterState['format']) ?? null,
+      total: parseRange(searchParams.get('total')),
+      employedTime: parseRange(searchParams.get('employedTime')),
+      ptoHours: parseRange(searchParams.get('ptoHours')),
+      weeks: parseWeeks(searchParams),
+    }),
+    [searchParams]
+  );
 
   const setFilters = (newFilters: FilterState) => {
     const params = new URLSearchParams(searchParams);

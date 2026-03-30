@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search,
   Funnel,
@@ -9,29 +9,69 @@ import {
   TreePalm,
   Clock3,
   Calculator,
+  X,
 } from 'lucide-react';
+import debounce from 'lodash.debounce';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useManagerAnalytics } from '../hooks/useManagerAnalytics';
 import { TimeTrackingTable } from '../components/TimeTrackingTable';
 import { EmployeeCard } from '../components/EmployeeCard';
 import { EmployeeDrawer } from '../components/EmployeeDrawer';
 import type { EmployeeRow } from '../types/time-tracking-types';
-import { filterEmployees, hasActiveFilters, getValidFilters } from '../utils/filter';
+import {
+  filterEmployees,
+  searchEmployees,
+  hasActiveFilters,
+  getValidFilters,
+} from '../utils/filter';
 import { FilterPanel } from '../components/FilterPanel';
 import { FilterChip } from '../components/FilterChip';
 import { useFilterParams } from '../hooks/useFilterParams';
 import { useToast } from '@hooks/use-toast';
 import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
 import { formatHours } from '../utils/filter';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 export const TimeTrackingPage = () => {
   const year = 2026;
   const month = 3;
 
+  const isMobile = useIsMobile();
+
   const { toast } = useToast();
 
   const { filters, setFilters, clearFilter, clearWeek, clearAllFilters } = useFilterParams();
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [hasInput, setHasInput] = useState(false);
+
+  const debouncedSetQuery = useMemo(
+    () =>
+      debounce((value: string) => {
+        setSearchQuery(value);
+      }, 300),
+    []
+  );
+
+  useEffect(() => {
+    return () => debouncedSetQuery.cancel();
+  }, [debouncedSetQuery]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    debouncedSetQuery(e.target.value);
+    setHasInput(e.target.value.length > 0);
+  };
+
+  const clearSearch = () => {
+    setSearchQuery('');
+    setHasInput(false);
+    debouncedSetQuery.cancel();
+    if (inputRef.current) {
+      inputRef.current.value = '';
+    }
+  };
 
   const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
 
@@ -41,16 +81,19 @@ export const TimeTrackingPage = () => {
     }
   }, [isError, toast]);
 
-  const filteredEmployees = useMemo(() => {
-    if (!employees.length) return [];
-
+  const filteredByChips = useMemo(() => {
     return filterEmployees(employees, filters);
   }, [employees, filters]);
+
+  const filteredEmployees = useMemo(() => {
+    return searchEmployees(filteredByChips, searchQuery);
+  }, [filteredByChips, searchQuery]);
 
   useEffect(() => {
     if (!employees.length) return;
 
     const validFilters = getValidFilters(filters, employees);
+
     const isDifferent =
       validFilters.employees.join(',') !== filters.employees.join(',') ||
       validFilters.projects.join(',') !== filters.projects.join(',') ||
@@ -85,7 +128,7 @@ export const TimeTrackingPage = () => {
           onFiltersChange={setFilters}
           weeks={weeks}
         >
-          <button className="p-2 border border-gray-200 rounded-sm hover:bg-gray-50">
+          <button className="p-2 border border-gray-200 rounded-sm hover:bg-gray-50 cursor-pointer">
             <Funnel className="w-4 h-4 text-gray-500" />
           </button>
         </FilterPanel>
@@ -93,10 +136,19 @@ export const TimeTrackingPage = () => {
         <div className="relative">
           <input
             type="text"
-            placeholder="Search by employee, project, or PM..."
-            className="pl-3 pr-10 py-2 border border-gray-200 rounded-sm text-sm w-80 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            ref={inputRef}
+            defaultValue=""
+            onChange={handleInputChange}
+            placeholder={isMobile ? 'Search...' : 'Search by employee, project, or PM...'}
+            className="pl-3 pr-10 py-2 border border-gray-200 rounded-sm text-sm focus:outline-none focus:ring-1 focus:ring-gray-300 w-[270px] sm:w-[320px] placeholder:truncate"
           />
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          {hasInput ? (
+            <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
+              <X className="w-4 h-4 text-gray-400 hover:text-gray-600" />
+            </button>
+          ) : (
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          )}
         </div>
       </div>
 
@@ -190,14 +242,21 @@ export const TimeTrackingPage = () => {
       {!isLoading && !isError && filteredEmployees.length === 0 && (
         <div className="text-center py-16 text-gray-400">
           <p className="text-lg font-medium">
-            {hasActiveFilters(filters)
-              ? 'No data for the selected filters'
-              : 'No data available for this month'}
+            {searchQuery && !hasActiveFilters(filters)
+              ? 'No data for your search query'
+              : hasActiveFilters(filters) || searchQuery
+                ? 'No data for the selected filters'
+                : 'No data available for this month'}
           </p>
           <p className="text-sm mt-1">
-            {' '}
-            {hasActiveFilters(filters) ? (
-              <button onClick={clearAllFilters} className="underline hover:text-gray-600">
+            {hasActiveFilters(filters) || searchQuery ? (
+              <button
+                onClick={() => {
+                  clearAllFilters();
+                  clearSearch();
+                }}
+                className="underline hover:text-gray-600 cursor-pointer"
+              >
                 Clear all filters
               </button>
             ) : (

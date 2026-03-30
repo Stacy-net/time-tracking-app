@@ -62,7 +62,9 @@ const ProjectCard = ({ project, onClick }: ProjectCardProps) => {
           </div>
 
           <div className="flex items-center gap-1.5 text-gray-500">
-            <span className="text-sm font-medium text-gray-700">0h</span>
+            <span className="text-sm font-medium text-gray-700">
+              {Math.round(project.totalHours)}h
+            </span>
             <Clock className="w-4 h-4" />
           </div>
         </div>
