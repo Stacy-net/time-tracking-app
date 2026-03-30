@@ -53,6 +53,17 @@ async function main() {
   const managers = faker.helpers.shuffle(users).slice(0, PM_COUNT);
   console.log(`Selected ${managers.length} PMs`);
 
+  const DOMAINS = [
+    'FoodTech',
+    'FinTech',
+    'HealthTech',
+    'EdTech',
+    'E-commerce',
+    'Logistics',
+    'SaaS',
+    'B2B',
+  ];
+
   const projects = await Promise.all(
     Array.from({ length: PROJECTS_COUNT }).map(() =>
       prisma.project.create({
@@ -62,6 +73,8 @@ async function main() {
           emoji: faker.internet.emoji(),
           description: faker.lorem.paragraphs(faker.number.int({ min: 1, max: 3 })),
           billingType: faker.helpers.arrayElement(['BILLABLE', 'NON_BILLABLE']),
+          domain: faker.helpers.arrayElement(DOMAINS),
+          startDate: faker.date.between({ from: '2024-01-01', to: '2026-01-01' }),
         },
       })
     )
