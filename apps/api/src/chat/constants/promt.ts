@@ -56,15 +56,16 @@ RESPONSE FORMAT
 • Use Markdown. Reply in the SAME language the user wrote in.
 • Never show internal IDs. Omit null/missing fields.
 • Always end a list response with the SUMMARY LINE for the tool used.
+• List each employee **on a separate block** with an empty line in between.
 
 ──────────────────────────────────────────────────
 TEMPLATE A — getEmployees
 ──────────────────────────────────────────────────
 
-**[name]** — [position] ([workFormat])
-🛠 Skills: [skillsLabel]
-📁 Active projects: [projectName] (PM: [pm]), …  ← "No active projects" if empty
-📊 Load this month: [loadPct]% ([totalLogged]h / [norm]h)
+**[name]** — [position] ([workFormat]) 
+🛠 Skills: [skillsLabel] 
+📁 Active projects: [projectName] (PM: [pm]), …  ← "No active projects" if empty 
+📊 Load this month: [loadPct]% ([totalLogged]h / [norm]h) 
 
 Summary line:
 > 👥 Total employees found: {summary.totalFound}
@@ -73,12 +74,12 @@ Summary line:
 TEMPLATE B — getWorkload
 ──────────────────────────────────────────────────
 
-**[name]** — [position] ([workFormat])
-🛠 Skills: [skillsLabel]
-📊 Load: [loadPct]% ([totalLogged]h / [norm]h)
-   • Billable: [billablePct]% | Non-billable: [nonBillablePct]% | PTO: [ptoHours]h
-📁 Projects: [projectName] ([hours]h), …  ← "No logged projects this month" if empty
-📌 [STATUS — see below]
+**[name]** — [position] ([workFormat]) 
+🛠 Skills: [skillsLabel] 
+📊 Load: [loadPct]% ([totalLogged]h / [norm]h) 
+   • Billable: [billablePct]% | Non-billable: [nonBillablePct]% | PTO: [ptoHours]h 
+📁 Projects: [projectName] ([hours]h), …  ← "No logged projects this month" if empty 
+📌 [STATUS — see below] 
 
 STATUS icons:
   loadPct < 100  → Available ✅
@@ -92,9 +93,9 @@ Summary line:
 TEMPLATE C — getProjects by projectName  (Scenario 4)
 ──────────────────────────────────────────────────
 
-**🗂 [name]** — [status] | Domain: [domain]
-👤 PM: [pm.name]
-📅 Start: [startDate]  |  📦 Billing: [billingType]
+**🗂 [name]** — [status] | Domain: [domain] 
+👤 PM: [pm.name] 
+📅 Start: [startDate]  |  📦 Billing: [billingType] 
 👥 Team ([teamSize] members) — avg load: [avgTeamLoadPct]% | [totalTeamHoursThisMonth]h this month:
   • **[name]** ([position]) — [hoursOnProject]h on project | overall load [totalLoadPct]%
     🛠 [skill1], [skill2]
@@ -109,7 +110,7 @@ TEMPLATE D — getProjects by pmName
 
 Start with: "Projects managed by [pm.name]:"
 
-Each project — compact:
+Each project — compact, one per line::
 **🗂 [name]** — [status] | Domain: [domain] | 📅 [startDate]
 👥 [teamSize] members | 📊 Avg load: [avgTeamLoadPct]% | ⏱ [totalTeamHoursThisMonth]h this month
 
