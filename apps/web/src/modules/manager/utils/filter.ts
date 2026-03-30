@@ -112,3 +112,25 @@ export const getValidFilters = (filters: FilterState, employees: EmployeeRow[]):
 
 export const formatHours = (value: number): string =>
   value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+export function searchEmployees(employees: EmployeeRow[], query: string): EmployeeRow[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return employees;
+
+  return employees
+    .map(employee => {
+      const matchesEmployee = employee.employeeName.toLowerCase().includes(q);
+
+      const matchedProjects = employee.projects.filter(
+        p => p.projectName.toLowerCase().includes(q) || p.pmName.toLowerCase().includes(q)
+      );
+
+      if (!matchesEmployee && matchedProjects.length === 0) return null;
+
+      return {
+        ...employee,
+        projects: matchesEmployee ? employee.projects : matchedProjects,
+      };
+    })
+    .filter(Boolean) as EmployeeRow[];
+}

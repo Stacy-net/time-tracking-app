@@ -27,6 +27,7 @@ export interface Project {
   membersCount: number;
   description: string | null;
   domain: string | null;
+  totalHours: number;
   projectManager: {
     id: string;
     realName: string | null;
