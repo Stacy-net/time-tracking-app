@@ -120,7 +120,6 @@ export class ChatService {
     messageId: string;
   }): Promise<void> {
     let finalText = '';
-    let toolWasCalled = false;
     let dbErrorOccurred = false;
 
     try {
@@ -139,7 +138,6 @@ export class ChatService {
         if (!(await this.chatExists(chatId))) return;
 
         if (part.type === 'tool-call') {
-          toolWasCalled = true;
           console.log(`[tool-call] ${part.toolName}`, JSON.stringify(part.input, null, 2));
         }
 
@@ -171,7 +169,7 @@ export class ChatService {
       dbErrorOccurred = true;
     }
 
-    if (dbErrorOccurred || !toolWasCalled || !finalText.trim()) {
+    if (dbErrorOccurred || !finalText.trim()) {
       finalText = 'Unable to retrieve data right now. Please try again.';
     }
 
