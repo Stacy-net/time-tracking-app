@@ -140,12 +140,13 @@ export class WorkloadAggregator {
 
     for (const uid of userIds) {
       const e = result[uid];
-      e.loadPct = Math.round((e.totalLogged / e.norm) * 100);
+      const ptoPct = Math.round((e.ptoHours / e.norm) * 100);
+      e.loadPct = Math.round(((e.totalLogged + e.ptoHours) / e.norm) * 100);
       e.overtimeHours = Math.max(0, e.totalLogged - e.norm);
       e.untrackedHours = Math.max(0, e.norm - e.totalLogged);
       e.billablePct = Math.round((e.billableHours / e.norm) * 100);
       e.nonBillablePct = Math.round((e.nonBillableHours / e.norm) * 100);
-      e.untrackedPct = Math.max(0, 100 - e.billablePct - e.nonBillablePct);
+      e.untrackedPct = Math.max(0, 100 - e.billablePct - e.nonBillablePct - ptoPct);
       e.perProject = Object.entries(projectAccum[uid] ?? {}).map(([projectId, p]) => ({
         projectId,
         projectName: p.name,
