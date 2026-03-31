@@ -106,7 +106,7 @@ async function main() {
 
   const techs = await prisma.technology.findMany();
 
-  for (const user of users) {
+  for (const user of users.slice(3)) {
     const userTechs = faker.helpers.arrayElements(techs, faker.number.int({ min: 2, max: 5 }));
     for (const tech of userTechs) {
       await prisma.userTechnology.create({

@@ -211,7 +211,7 @@ model TimeFrame {
   project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   projectId   String
   date        DateTime  @db.Date 
-  hours       Decimal   @db.Decimal(4, 2)
+  hours       Decimal   @db.Decimal(6, 2)
   description String
 
   createdAt   DateTime  @default(now())
@@ -224,7 +224,7 @@ model PtoEntry {
   id        String   @id @default(cuid())
   userId    String   @map("user_id")
   date      DateTime @db.Date
-  hours     Decimal  @db.Decimal(4, 2)
+  hours     Decimal  @db.Decimal(6, 2)
   note      String?
 
   user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
