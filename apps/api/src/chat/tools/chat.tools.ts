@@ -18,30 +18,24 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
           .string()
           .optional()
           .describe('Exact technology name only when explicitly stated by the user.'),
-        technologyType: z
-          .enum(['BACKEND', 'FRONTEND', 'DESIGN', 'AI'])
-          .optional()
-          .describe('Technology category only when explicitly stated.'),
       }),
 
-      execute: async ({ technology, technologyType }) => {
+      execute: async ({ technology }) => {
         try {
           const cleanTechnology = technology?.trim() || undefined;
-          const effectiveTechnologyType = cleanTechnology ? undefined : technologyType;
+          const knownTypes = ['backend', 'frontend', 'design', 'ai'];
+          const isTechnologyActuallyAType =
+            cleanTechnology && knownTypes.includes(cleanTechnology.toLowerCase());
+          const effectiveTechnology = isTechnologyActuallyAType ? undefined : cleanTechnology;
 
           const employees = await prisma.user.findMany({
             where: {
               status: 'ACTIVE',
-              ...(cleanTechnology && {
+              ...(effectiveTechnology && {
                 technologies: {
                   some: {
-                    technology: { name: { equals: cleanTechnology, mode: 'insensitive' } },
+                    technology: { name: { equals: effectiveTechnology, mode: 'insensitive' } },
                   },
-                },
-              }),
-              ...(effectiveTechnologyType && {
-                technologies: {
-                  some: { technology: { type: effectiveTechnologyType as TechnologyType } },
                 },
               }),
             },
@@ -189,17 +183,21 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
         try {
           const cleanTechnology = technology?.trim() || undefined;
           const cleanDomain = projectDomain?.trim() || undefined;
-          const effectiveTechnologyType = cleanTechnology ? undefined : technologyType;
+          const knownTypes = ['backend', 'frontend', 'design', 'ai'];
+          const isTechnologyActuallyAType =
+            cleanTechnology && knownTypes.includes(cleanTechnology.toLowerCase());
+          const effectiveTechnology = isTechnologyActuallyAType ? undefined : cleanTechnology;
+          const effectiveTechnologyType = effectiveTechnology ? undefined : technologyType;
           const effectiveWorkFormat = workFormat as UserWorkFormat | undefined;
 
           const employees = await prisma.user.findMany({
             where: {
               status: 'ACTIVE',
               ...(effectiveWorkFormat && { workFormat: effectiveWorkFormat }),
-              ...(cleanTechnology && {
+              ...(effectiveTechnology && {
                 technologies: {
                   some: {
-                    technology: { name: { equals: cleanTechnology, mode: 'insensitive' } },
+                    technology: { name: { equals: effectiveTechnology, mode: 'insensitive' } },
                   },
                 },
               }),
@@ -227,6 +225,20 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
                 select: { technology: { select: { name: true, type: true } } },
                 orderBy: { rating: 'desc' },
                 take: 3,
+              },
+              projects: {
+                where: { status: 'ACTIVE' },
+                select: {
+                  position: true,
+                  project: {
+                    select: {
+                      id: true,
+                      name: true,
+                      domain: true,
+                      projectManager: { select: { realName: true } },
+                    },
+                  },
+                },
               },
             },
           });
@@ -264,6 +276,12 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
               workFormat: emp.workFormat,
               skillsLabel: skillNames.length ? skillNames.join(', ') : 'No skills listed',
               skills: skillNames,
+              activeProjects: emp.projects.map(p => ({
+                name: p.project.name,
+                domain: p.project.domain ?? null,
+                position: p.position,
+                pm: p.project.projectManager?.realName ?? null,
+              })),
               employedTime: {
                 billableHours: wl?.billableHours ?? 0,
                 nonBillableHours: wl?.nonBillableHours ?? 0,
@@ -336,11 +354,19 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
           const monthStart = new Date(Date.UTC(y, m - 1, 1));
           const nextMonthStart = new Date(Date.UTC(y, m, 1));
 
+          const cleanProjectName = projectName?.trim() || undefined;
+          const cleanPmName = pmName?.trim() || undefined;
+          const cleanDomain = domain?.trim() || undefined;
+
           const projects = await prisma.project.findMany({
             where: {
-              ...(projectName && { name: { contains: projectName, mode: 'insensitive' } }),
-              ...(domain && { domain: { equals: domain, mode: 'insensitive' } }),
-              ...(pmName && {
+              ...(cleanProjectName && {
+                OR: cleanProjectName.split(/\s+/).map(word => ({
+                  name: { contains: word, mode: 'insensitive' },
+                })),
+              }),
+              ...(cleanDomain && { domain: { equals: domain, mode: 'insensitive' } }),
+              ...(cleanPmName && {
                 projectManager: { realName: { contains: pmName, mode: 'insensitive' } },
               }),
             },
@@ -415,8 +441,14 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
               name: project.name,
               status: project.status,
               domain: project.domain ?? null,
-              startDate: project.startDate ?? null,
-              endDate: project.endDate ?? null,
+              startDate: project.startDate
+                ? project.startDate.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })
+                : null,
+              endDate: project.endDate ? project.endDate.toISOString().split('T')[0] : null,
               billingType: project.billingType,
               pm: project.projectManager
                 ? { name: project.projectManager.realName ?? project.projectManager.username }
