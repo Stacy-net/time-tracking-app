@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import Markdown from 'react-markdown';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, RefreshCw } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { MessageRole } from '../types/core';
 import { Button } from '@/shared/components/ui/button';
@@ -18,6 +18,8 @@ interface MessagesListProps {
   onSend: (msg: string) => void;
 }
 
+const ERROR_MESSAGE = 'Unable to retrieve data right now. Please try again.';
+
 export const MessagesList: React.FC<MessagesListProps> = () => {
   const currentChat = useCurrentChatSelector();
   const messages = useCurrentMessagesSelector();
@@ -27,6 +29,13 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
   const createChat = useCreateChat();
   const { data } = useGetChatMessages(currentChat);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const lastUserMessage = [...messages].reverse().find(m => m.role === MessageRole.USER);
+
+  const handleRetry = () => {
+    if (!currentChat || !lastUserMessage) return;
+    sendMessage(currentChat, lastUserMessage.content);
+  };
 
   useEffect(() => {
     if (!currentChat) {
@@ -106,11 +115,18 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
 
           {message.role === MessageRole.ASSISTANT && (
             <div className="flex flex-col gap-2">
-              {message.content.split('\n\n').map((block, i) => (
-                <div key={i} className="p-2 ">
-                  <Markdown>{block}</Markdown>
+              {message.content === ERROR_MESSAGE ? (
+                <div className="flex items-center gap-2 p-2 cursor-pointer" onClick={handleRetry}>
+                  <span>{message.content}</span>
+                  <RefreshCw className="size-4 text-gray-500" />
                 </div>
-              ))}
+              ) : (
+                message.content.split('\n\n').map((block, i) => (
+                  <div key={i} className="p-2">
+                    <Markdown>{block}</Markdown>
+                  </div>
+                ))
+              )}
             </div>
           )}
         </div>

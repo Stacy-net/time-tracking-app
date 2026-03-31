@@ -13,5 +13,6 @@ export const useChatListQuery = () => {
     },
     enabled: !!accessToken,
     refetchInterval: 10000,
+    retry: false,
   });
 };

@@ -72,5 +72,10 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     socketService.subscribeToChatUpdates(chatId, msg => {
       get().handleStreamingMessage(msg);
     });
+    socketService.onReconnect = () => {
+      chatApi.getChatMessages(chatId).then(res => {
+        get().setCurrentMessages(res.data);
+      });
+    };
   },
 }));
