@@ -1,18 +1,27 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import { PrismaService, TechnologyType, UserWorkFormat } from '@time-tracking-app/database';
+import { PrismaService, UserWorkFormat } from '@time-tracking-app/database';
 import { WorkloadAggregator } from '../workload.aggregator';
+import {
+  FULL_TIME_NORM,
+  parseTechnologyInput,
+  employeeBaseSelect,
+  employeeName,
+} from './chat-tools.helpers';
 
-const FULL_TIME_NORM = 160;
+// ─────────────────────────────────────────────────────────────────────────────
 
 export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggregator) {
   return {
+    // ═══════════════════════════════════════════════════════════════════════════
+    // getEmployees
+    // ═══════════════════════════════════════════════════════════════════════════
     getEmployees: tool({
-      description: `
-        Retrieves employees with their skills, active projects and current month workload.
-        Use for skill/category/all-employee queries WITHOUT availability or overload filtering.
-        If the user asks for available or overloaded employees, use getWorkload instead.
-      `,
+      description:
+        'Retrieves employees with their skills, active projects and current month workload. ' +
+        'Use for skill/category/all-employee queries WITHOUT availability or overload filtering. ' +
+        'If the user asks for available or overloaded employees, use getWorkload instead.',
+
       inputSchema: z.object({
         technology: z
           .string()
@@ -22,29 +31,19 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
 
       execute: async ({ technology }) => {
         try {
-          const cleanTechnology = technology?.trim() || undefined;
-          const knownTypes = ['backend', 'frontend', 'design', 'ai'];
-          const isTechnologyActuallyAType =
-            cleanTechnology && knownTypes.includes(cleanTechnology.toLowerCase());
-          const effectiveTechnology = isTechnologyActuallyAType ? undefined : cleanTechnology;
+          const { tech } = parseTechnologyInput(technology);
 
           const employees = await prisma.user.findMany({
             where: {
               status: 'ACTIVE',
-              ...(effectiveTechnology && {
+              ...(tech && {
                 technologies: {
-                  some: {
-                    technology: { name: { equals: effectiveTechnology, mode: 'insensitive' } },
-                  },
+                  some: { technology: { name: { equals: tech, mode: 'insensitive' } } },
                 },
               }),
             },
             select: {
-              id: true,
-              realName: true,
-              username: true,
-              position: true,
-              workFormat: true,
+              ...employeeBaseSelect,
               technologies: {
                 select: { rating: true, technology: { select: { name: true, type: true } } },
                 orderBy: { rating: 'desc' },
@@ -66,7 +65,7 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
             },
           });
 
-          if (employees.length === 0 && cleanTechnology) {
+          if (employees.length === 0 && tech) {
             const similar = await prisma.user.findMany({
               where: { status: 'ACTIVE' },
               select: {
@@ -82,7 +81,7 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
 
             return {
               found: [],
-              notFoundMessage: `No employees found with "${cleanTechnology}" skill.`,
+              notFoundMessage: `No employees found with "${tech}" skill.`,
               suggestions: similar.map(s => ({
                 name: s.realName ?? 'Unknown',
                 skills: s.technologies.map(t => t.technology.name),
@@ -90,9 +89,7 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
             };
           }
 
-          const workFormatMap: Record<string, string> = Object.fromEntries(
-            employees.map(e => [e.id, e.workFormat])
-          );
+          const workFormatMap = Object.fromEntries(employees.map(e => [e.id, e.workFormat]));
           const workloadMap = await aggregator.compute(
             employees.map(e => e.id),
             workFormatMap
@@ -101,15 +98,15 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
           return {
             found: employees.map(emp => {
               const wl = workloadMap[emp.id];
-              const skillNames = emp.technologies.map(t => t.technology.name);
+              const skills = emp.technologies.map(t => t.technology.name);
 
               return {
                 id: emp.id,
-                name: emp.realName ?? emp.username ?? 'Unknown',
+                name: employeeName(emp),
                 position: emp.position,
                 workFormat: emp.workFormat,
-                skillsLabel: skillNames.length ? skillNames.join(', ') : 'No skills listed',
-                skills: skillNames,
+                skillsLabel: skills.length ? skills.join(', ') : 'No skills listed',
+                skills,
                 activeProjects: emp.projects.map(p => ({
                   name: p.project.name,
                   position: p.position,
@@ -132,24 +129,24 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
             summary: { totalFound: employees.length },
           };
         } catch (error) {
-          console.error('getEmployees error:', error);
+          console.error('[getEmployees] error:', error);
           return { status: 'error', code: 'DB_ERROR' };
         }
       },
     }),
 
+    // ═══════════════════════════════════════════════════════════════════════════
+    // getWorkload
+    // ═══════════════════════════════════════════════════════════════════════════
     getWorkload: tool({
-      description: `
-        Retrieves workload for employees this month.
-        Use for: available/free employees, overloaded/overtime employees, part-time load,
-        and combined filters (skill + availability, domain + availability).
-        Defaults to CURRENT month — do not pass year/month unless user specifies.
-      `,
+      description:
+        'Retrieves workload for employees this month. ' +
+        'Use for: available/free employees, overloaded/overtime employees, part-time load, ' +
+        'and combined filters (skill + availability, domain + availability). ' +
+        'Always uses CURRENT month.',
+
       inputSchema: z.object({
-        availableOnly: z
-          .boolean()
-          .optional()
-          .describe('true only for available/free employee queries.'),
+        availableOnly: z.boolean().optional().describe('true only for available/free queries.'),
         overloadedOnly: z
           .boolean()
           .optional()
@@ -161,66 +158,55 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
         technology: z
           .string()
           .optional()
-          .describe('Exact technology name only when explicitly stated.'),
-        technologyType: z
-          .enum(['BACKEND', 'FRONTEND', 'DESIGN', 'AI'])
-          .optional()
-          .describe('Category only when explicitly stated.'),
+          .describe(
+            'Technology name or category (e.g. "React", "backend"). Only when explicitly stated.'
+          ),
         projectDomain: z
           .string()
           .optional()
           .describe('Project domain only when explicitly stated.'),
       }),
 
-      execute: async ({
-        availableOnly,
-        overloadedOnly,
-        workFormat,
-        technology,
-        technologyType,
-        projectDomain,
-      }) => {
+      execute: async ({ availableOnly, overloadedOnly, workFormat, technology, projectDomain }) => {
         try {
-          const cleanTechnology = technology?.trim() || undefined;
-          const cleanDomain = projectDomain?.trim() || undefined;
-          const knownTypes = ['backend', 'frontend', 'design', 'ai'];
-          const isTechnologyActuallyAType =
-            cleanTechnology && knownTypes.includes(cleanTechnology.toLowerCase());
-          const effectiveTechnology = isTechnologyActuallyAType ? undefined : cleanTechnology;
-          const effectiveTechnologyType = effectiveTechnology ? undefined : technologyType;
-          const effectiveWorkFormat = workFormat as UserWorkFormat | undefined;
+          // ── Sanitize ───────────────────────────────────────────────────
+          const { tech, techType } = parseTechnologyInput(technology);
+          const domain = projectDomain?.trim() || undefined;
+          const filterAvailable = availableOnly === true || undefined;
+          const filterOverloaded = overloadedOnly === true || undefined;
+          const rawWorkFormat = (workFormat?.trim() || undefined) as UserWorkFormat | undefined;
 
+          // ── Anti-hallucination guard ────────────────────────────────────
+          const isPlainLoadQuery =
+            (filterAvailable || filterOverloaded) && !tech && !techType && !domain;
+
+          const queryWorkFormat = isPlainLoadQuery ? undefined : rawWorkFormat;
+          const queryTechType = isPlainLoadQuery ? undefined : techType;
+
+          // ── Query employees ────────────────────────────────────────────
           const employees = await prisma.user.findMany({
             where: {
               status: 'ACTIVE',
-              ...(effectiveWorkFormat && { workFormat: effectiveWorkFormat }),
-              ...(effectiveTechnology && {
+              ...(queryWorkFormat && { workFormat: queryWorkFormat }),
+              ...(tech && {
                 technologies: {
-                  some: {
-                    technology: { name: { equals: effectiveTechnology, mode: 'insensitive' } },
-                  },
+                  some: { technology: { name: { equals: tech, mode: 'insensitive' } } },
                 },
               }),
-              ...(effectiveTechnologyType && {
-                technologies: {
-                  some: { technology: { type: effectiveTechnologyType as TechnologyType } },
-                },
+              ...(queryTechType && {
+                technologies: { some: { technology: { type: queryTechType } } },
               }),
-              ...(cleanDomain && {
+              ...(domain && {
                 projects: {
                   some: {
                     status: 'ACTIVE',
-                    project: { domain: { equals: cleanDomain, mode: 'insensitive' } },
+                    project: { domain: { equals: domain, mode: 'insensitive' } },
                   },
                 },
               }),
             },
             select: {
-              id: true,
-              realName: true,
-              username: true,
-              workFormat: true,
-              position: true,
+              ...employeeBaseSelect,
               technologies: {
                 select: { technology: { select: { name: true, type: true } } },
                 orderBy: { rating: 'desc' },
@@ -246,13 +232,18 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
           if (employees.length === 0) {
             return {
               found: [],
-              summary: { totalFound: 0, availableCount: 0, overloadedCount: 0, avgLoadPct: 0 },
+              summary: {
+                totalFound: 0,
+                totalBeforeFilter: 0,
+                availableCount: 0,
+                overloadedCount: 0,
+                avgLoadPct: 0,
+              },
             };
           }
 
-          const workFormatMap: Record<string, string> = Object.fromEntries(
-            employees.map(e => [e.id, e.workFormat])
-          );
+          // ── Compute workload ───────────────────────────────────────────
+          const workFormatMap = Object.fromEntries(employees.map(e => [e.id, e.workFormat]));
           const workloadMap = await aggregator.compute(
             employees.map(e => e.id),
             workFormatMap
@@ -260,22 +251,20 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
 
           let results = employees.map(emp => {
             const wl = workloadMap[emp.id];
-            const skillNames = emp.technologies.map(t => t.technology.name);
+            const skills = emp.technologies.map(t => t.technology.name);
 
             const perProject =
-              cleanDomain && wl?.perProject
-                ? wl.perProject.filter(
-                    p => p.projectDomain?.toLowerCase() === cleanDomain.toLowerCase()
-                  )
+              domain && wl?.perProject
+                ? wl.perProject.filter(p => p.projectDomain?.toLowerCase() === domain.toLowerCase())
                 : (wl?.perProject ?? []);
 
             return {
               id: emp.id,
-              name: emp.realName ?? emp.username ?? 'Unknown',
+              name: employeeName(emp),
               position: emp.position,
               workFormat: emp.workFormat,
-              skillsLabel: skillNames.length ? skillNames.join(', ') : 'No skills listed',
-              skills: skillNames,
+              skillsLabel: skills.length ? skills.join(', ') : 'No skills listed',
+              skills,
               activeProjects: emp.projects.map(p => ({
                 name: p.project.name,
                 domain: p.project.domain ?? null,
@@ -298,48 +287,55 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
               perProject: perProject.map(p => ({
                 projectName: p.projectName,
                 projectDomain: p.projectDomain,
-                hours: p.hours,
+                hours: Math.round(p.hours * 100) / 100,
                 billingType: p.billingType,
                 pm: p.pm,
               })),
             };
           });
 
-          if (availableOnly) results = results.filter(r => r.employedTime.loadPct < 100);
-          if (overloadedOnly) results = results.filter(r => r.employedTime.loadPct > 100);
+          // ── Filter & sort ──────────────────────────────────────────────
+          const totalBeforeFilter = results.length;
+
+          if (filterAvailable) results = results.filter(r => r.employedTime.loadPct < 100);
+          if (filterOverloaded) results = results.filter(r => r.employedTime.loadPct > 100);
 
           results.sort((a, b) =>
-            overloadedOnly
+            filterOverloaded
               ? b.employedTime.loadPct - a.employedTime.loadPct
               : a.employedTime.loadPct - b.employedTime.loadPct
           );
 
-          const availableCount = results.filter(r => r.employedTime.loadPct < 100).length;
-          const overloadedCount = results.filter(r => r.employedTime.loadPct > 100).length;
-          const avgLoadPct = results.length
-            ? Math.round(
-                results.reduce((sum, r) => sum + r.employedTime.loadPct, 0) / results.length
-              )
-            : 0;
-
           return {
             found: results,
-            summary: { totalFound: results.length, availableCount, overloadedCount, avgLoadPct },
+            summary: {
+              totalFound: results.length,
+              totalBeforeFilter,
+              availableCount: results.filter(r => r.employedTime.loadPct < 100).length,
+              overloadedCount: results.filter(r => r.employedTime.loadPct > 100).length,
+              avgLoadPct: results.length
+                ? Math.round(
+                    results.reduce((s, r) => s + r.employedTime.loadPct, 0) / results.length
+                  )
+                : 0,
+            },
           };
         } catch (error) {
-          console.error('getWorkload error:', error);
+          console.error('[getWorkload] error:', error);
           return { status: 'error', code: 'DB_ERROR' };
         }
       },
     }),
 
+    // ═══════════════════════════════════════════════════════════════════════════
+    // getProjects
+    // ═══════════════════════════════════════════════════════════════════════════
     getProjects: tool({
-      description: `
-        Retrieves projects with team members and hours logged per member this month.
-        Use for: project team lookup, projects by PM, projects by domain.
-        Always uses CURRENT month for hours — never pass year or month.
-        Never pass pmName or domain as empty strings.
-      `,
+      description:
+        'Retrieves projects with team members and hours logged per member this month. ' +
+        'Use for: project team lookup, projects by PM, projects by domain. ' +
+        'Always uses CURRENT month for hours.',
+
       inputSchema: z.object({
         projectName: z.string().optional().describe('Partial or full project name.'),
         pmName: z.string().optional().describe('PM full or partial name.'),
@@ -349,25 +345,23 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
       execute: async ({ projectName, pmName, domain }) => {
         try {
           const now = new Date();
-          const y = now.getUTCFullYear();
-          const m = now.getUTCMonth() + 1;
-          const monthStart = new Date(Date.UTC(y, m - 1, 1));
-          const nextMonthStart = new Date(Date.UTC(y, m, 1));
+          const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+          const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
-          const cleanProjectName = projectName?.trim() || undefined;
-          const cleanPmName = pmName?.trim() || undefined;
+          const cleanName = projectName?.trim() || undefined;
+          const cleanPm = pmName?.trim() || undefined;
           const cleanDomain = domain?.trim() || undefined;
 
           const projects = await prisma.project.findMany({
             where: {
-              ...(cleanProjectName && {
-                OR: cleanProjectName.split(/\s+/).map(word => ({
-                  name: { contains: word, mode: 'insensitive' },
+              ...(cleanName && {
+                OR: cleanName.split(/\s+/).map(word => ({
+                  name: { contains: word, mode: 'insensitive' as const },
                 })),
               }),
-              ...(cleanDomain && { domain: { equals: domain, mode: 'insensitive' } }),
-              ...(cleanPmName && {
-                projectManager: { realName: { contains: pmName, mode: 'insensitive' } },
+              ...(cleanDomain && { domain: { equals: cleanDomain, mode: 'insensitive' } }),
+              ...(cleanPm && {
+                projectManager: { realName: { contains: cleanPm, mode: 'insensitive' } },
               }),
             },
             include: {
@@ -400,11 +394,11 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
 
           const allUserIds = [...new Set(projects.flatMap(p => p.users.map(u => u.userId)))];
           const workFormatMap: Record<string, string> = {};
-          projects.forEach(project =>
-            project.users.forEach(u => {
+          for (const project of projects) {
+            for (const u of project.users) {
               workFormatMap[u.userId] = u.user.workFormat;
-            })
-          );
+            }
+          }
 
           const workloadMap = await aggregator.computeForPeriod(
             allUserIds,
@@ -418,21 +412,18 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
               const wl = workloadMap[up.userId];
               const hoursOnProject =
                 wl?.perProject.find(p => p.projectId === project.id)?.hours ?? 0;
+              const loadPct = wl?.loadPct ?? 0;
 
               return {
                 id: up.userId,
-                name: up.user.realName ?? up.user.username ?? 'Unknown',
+                name: employeeName(up.user),
                 position: up.position,
                 workFormat: up.user.workFormat,
                 skills: up.user.technologies.map(t => t.technology.name),
                 hoursOnProject,
-                totalLoadPct: wl?.loadPct ?? 0,
+                totalLoadPct: loadPct,
                 availabilityStatus:
-                  (wl?.loadPct ?? 0) > 100
-                    ? 'OVERLOADED'
-                    : (wl?.loadPct ?? 0) === 100
-                      ? 'BUSY'
-                      : 'AVAILABLE',
+                  loadPct > 100 ? 'OVERLOADED' : loadPct === 100 ? 'BUSY' : 'AVAILABLE',
               };
             });
 
@@ -454,10 +445,10 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
                 ? { name: project.projectManager.realName ?? project.projectManager.username }
                 : null,
               teamSize: teamMembers.length,
-              totalTeamHoursThisMonth: teamMembers.reduce((sum, m) => sum + m.hoursOnProject, 0),
+              totalTeamHoursThisMonth: teamMembers.reduce((s, m) => s + m.hoursOnProject, 0),
               avgTeamLoadPct: teamMembers.length
                 ? Math.round(
-                    teamMembers.reduce((sum, m) => sum + m.totalLoadPct, 0) / teamMembers.length
+                    teamMembers.reduce((s, m) => s + m.totalLoadPct, 0) / teamMembers.length
                   )
                 : 0,
               teamMembers,
@@ -466,7 +457,7 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
 
           return {
             found: result,
-            period: { year: y, month: m },
+            period: { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 },
             summary: {
               totalProjects: result.length,
               totalTeamMembers: [...new Set(result.flatMap(p => p.teamMembers.map(m => m.id)))]
@@ -474,7 +465,7 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
             },
           };
         } catch (error) {
-          console.error('getProjects error:', error);
+          console.error('[getProjects] error:', error);
           return { status: 'error', code: 'DB_ERROR' };
         }
       },
