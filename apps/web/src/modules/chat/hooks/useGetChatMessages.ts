@@ -9,4 +9,5 @@ export const useGetChatMessages = (id: string | null | undefined) =>
       return res.data;
     },
     enabled: !!id, // запит виконується тільки якщо id існує
+    retry: false,
   });

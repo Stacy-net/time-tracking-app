@@ -2,26 +2,32 @@ import { Inject, Injectable, NotFoundException, ForbiddenException } from '@nest
 import { ChatGateway } from './chat.gateway';
 import { encoding_for_model } from '@dqbd/tiktoken';
 import { openai } from '@ai-sdk/openai';
-import { streamText, generateText, tool, stepCountIs } from 'ai';
-import { z } from 'zod';
+import { streamText, generateText, stepCountIs } from 'ai';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { Chat, ChatMessage, MessageRole, PrismaService } from '@time-tracking-app/database';
+import { WorkloadAggregator } from './workload.aggregator';
+import { buildChatTools } from './tools/chat.tools';
+
+type LlmMessage = { role: MessageRole; content: string };
 
 @Injectable()
 export class ChatService {
-  private encoder: ReturnType<typeof encoding_for_model>;
+  private readonly encoder: ReturnType<typeof encoding_for_model>;
   private readonly MODEL = 'gpt-4o-mini';
-  private readonly MAX_TOKENS = 100000;
+  private readonly MAX_TOKENS = 100_000;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly chatGateway: ChatGateway,
+    private readonly workloadAggregator: WorkloadAggregator,
     @Inject('AI_SDK_SYSTEM_PROMPT') private readonly systemPrompt: string
   ) {
     this.encoder = encoding_for_model('gpt-4o-mini');
   }
 
-  async createMessage(data: CreateMessageDto, userId: string) {
+  // ─── Public API ──────────────────────────────────────────────────────────────
+
+  async createMessage(data: CreateMessageDto, userId: string): Promise<void> {
     const { userMessage, chatId } = data;
 
     const chat = await this.prisma.chat.findUnique({ where: { id: chatId } });
@@ -38,15 +44,15 @@ export class ChatService {
       await this.prisma.chat.update({ where: { id: chatId }, data: { title } });
     }
 
-    const formattedHistory = messages.map(m => ({ role: m.role, content: m.content }));
-    const messagesForLLM = [
-      ...this.trimChatHistory(formattedHistory, this.systemPrompt),
-      { role: MessageRole.user, content: userMessage },
-    ];
-
     await this.prisma.chatMessage.create({
       data: { chatId, role: MessageRole.user, content: userMessage },
     });
+
+    const history: LlmMessage[] = messages.map(m => ({ role: m.role, content: m.content }));
+    const messagesForLLM: LlmMessage[] = [
+      ...this.trimChatHistory(history, this.systemPrompt),
+      { role: MessageRole.user, content: userMessage },
+    ];
 
     const messageId = crypto.randomUUID();
     const createdAt = new Date();
@@ -61,31 +67,17 @@ export class ChatService {
       updatedAt: new Date(),
     });
 
-    this.generateResponseFromAI({ chatId, messages: messagesForLLM, createdAt, messageId });
+    void this.streamAIResponse({ chatId, messages: messagesForLLM, createdAt, messageId });
   }
 
   async createChat(userId: string): Promise<string> {
-    const existingEmptyChat = await this.prisma.chat.findFirst({
-      where: {
-        userId,
-        messages: {
-          none: {},
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
+    const emptyChat = await this.prisma.chat.findFirst({
+      where: { userId, messages: { none: {} } },
+      orderBy: { createdAt: 'desc' },
     });
+    if (emptyChat) return emptyChat.id;
 
-    if (existingEmptyChat) {
-      return existingEmptyChat.id;
-    }
-    const chat = await this.prisma.chat.create({
-      data: {
-        userId,
-        title: 'New Chat',
-      },
-    });
+    const chat = await this.prisma.chat.create({ data: { userId, title: 'New Chat' } });
     return chat.id;
   }
 
@@ -98,16 +90,11 @@ export class ChatService {
     if (!chat) throw new NotFoundException('Chat not found');
     if (chat.userId !== userId) throw new ForbiddenException('Access denied');
 
-    return this.prisma.chatMessage.findMany({
-      where: { chatId },
-      orderBy: { createdAt: 'asc' },
-    });
+    return this.prisma.chatMessage.findMany({ where: { chatId }, orderBy: { createdAt: 'asc' } });
   }
 
   async deleteChat(chatId: string, userId: string): Promise<void> {
-    const chat = await this.prisma.chat.findUnique({
-      where: { id: chatId },
-    });
+    const chat = await this.prisma.chat.findUnique({ where: { id: chatId } });
     if (!chat) throw new NotFoundException('Chat not found');
     if (chat.userId !== userId) throw new ForbiddenException('Access denied');
 
@@ -115,32 +102,53 @@ export class ChatService {
       this.prisma.chatMessage.deleteMany({ where: { chatId } }),
       this.prisma.chat.delete({ where: { id: chatId } }),
     ]);
+
+    this.chatGateway.emitChatDeleted(chatId);
   }
 
-  private async generateResponseFromAI({ chatId, messages, createdAt, messageId }) {
-    const result = streamText({
-      model: openai(this.MODEL),
-      messages,
-      system: this.systemPrompt,
-      temperature: 0.7,
-      tools: this.getTools(),
-      stopWhen: stepCountIs(5),
-      maxRetries: 3,
-    });
+  // ─── AI streaming ─────────────────────────────────────────────────────────────
 
+  private async streamAIResponse({
+    chatId,
+    messages,
+    createdAt,
+    messageId,
+  }: {
+    chatId: string;
+    messages: LlmMessage[];
+    createdAt: Date;
+    messageId: string;
+  }): Promise<void> {
     let finalText = '';
-    let hasError = false;
+    let dbErrorOccurred = false;
 
     try {
-      for await (const part of result.fullStream) {
-        const chat = await this.prisma.chat.findUnique({ where: { id: chatId } });
-        if (!chat) {
-          break;
+      const stream = streamText({
+        model: openai(this.MODEL),
+        messages,
+        system: this.systemPrompt,
+        temperature: 0.5,
+        tools: buildChatTools(this.prisma, this.workloadAggregator),
+        toolChoice: 'auto',
+        stopWhen: stepCountIs(6),
+        maxRetries: 3,
+      });
+
+      for await (const part of stream.fullStream) {
+        if (!(await this.chatExists(chatId))) return;
+
+        if (part.type === 'tool-call') {
+          console.log(`[tool-call] ${part.toolName}`, JSON.stringify(part.input, null, 2));
+        }
+
+        if (part.type === 'tool-result') {
+          const out = part.output as { status?: string; code?: string } | undefined;
+          if (out?.status === 'error' && out?.code === 'DB_ERROR') dbErrorOccurred = true;
+          console.log(`[tool-result] ${part.toolName}`, JSON.stringify(part.output, null, 2));
         }
 
         if (part.type === 'text-delta') {
           finalText += part.text;
-
           this.chatGateway.emitMessage(chatId, {
             id: messageId,
             chatId,
@@ -152,252 +160,70 @@ export class ChatService {
           });
         }
 
-        if (part.type === 'tool-call') {
-          console.log(`🔧 Tool called: ${part.toolName}`, part.input);
-        }
-
-        if (part.type === 'tool-result') {
-          console.log(`✅ Tool result: ${part.toolName}`, part.output);
+        if (part.type === 'error') {
+          dbErrorOccurred = true;
         }
       }
-    } catch (error) {
-      console.error('AI streaming error:', error);
-      hasError = true;
-      finalText = 'Something went wrong. Please try again.';
-      this.chatGateway.emitMessage(chatId, {
-        id: messageId,
-        chatId,
-        role: MessageRole.assistant,
-        content: finalText,
-        isComplete: true,
-        createdAt,
-        updatedAt: new Date(),
-      });
+    } catch (err) {
+      console.error('[ChatService] AI streaming error:', err);
+      dbErrorOccurred = true;
     }
 
-    const chatStillExists = await this.prisma.chat.findUnique({ where: { id: chatId } });
-    if (!chatStillExists) return;
+    if (dbErrorOccurred || !finalText.trim()) {
+      finalText = 'Unable to retrieve data right now. Please try again.';
+    }
+
+    if (!(await this.chatExists(chatId))) return;
 
     await this.prisma.chatMessage.create({
       data: { id: messageId, chatId, role: MessageRole.assistant, content: finalText },
     });
 
-    if (!hasError) {
-      this.chatGateway.emitMessage(chatId, {
-        id: messageId,
-        chatId,
-        role: MessageRole.assistant,
-        content: finalText,
-        isComplete: true,
-        createdAt,
-        updatedAt: new Date(),
-      });
-    }
+    this.chatGateway.emitMessage(chatId, {
+      id: messageId,
+      chatId,
+      role: MessageRole.assistant,
+      content: finalText,
+      isComplete: true,
+      createdAt,
+      updatedAt: new Date(),
+    });
   }
 
-  private getTools() {
-    return {
-      getEmployees: tool({
-        description: `
-          Retrieves employees from the database with their technologies and projects.
-          Use this for ANY question about employees, team members, developers, designers, etc.
-          Can filter by: specific technology name, technology type, availability, position.
-          Always call this tool before answering employee-related questions.
-        `,
-        inputSchema: z.object({
-          technology: z
-            .string()
-            .optional()
-            .describe('Filter by exact technology name, e.g. "React", "Node.js", "Figma"'),
+  // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-          technologyType: z
-            .enum(['BACKEND', 'FRONTEND', 'GENERAL', 'DESIGN', 'AI'])
-            .optional()
-            .describe('Filter by technology category. Use for queries like "backend developers"'),
-
-          availableOnly: z
-            .boolean()
-            .optional()
-            .describe('If true, return only employees with no active projects'),
-
-          position: z
-            .enum([
-              'DEVELOPER',
-              'DESIGNER',
-              'PROJECT_MANAGER',
-              'QA',
-              'TEAM_LEAD',
-              'TECH_LEAD',
-              'HELPER',
-              'OTHER',
-            ])
-            .optional()
-            .describe('Filter by position in projects'),
-        }),
-
-        execute: async ({ technology, technologyType, availableOnly, position }) => {
-          const cleanTechnology = technology?.trim();
-
-          const employees = await this.prisma.user.findMany({
-            where: {
-              status: 'ACTIVE',
-
-              ...(cleanTechnology && {
-                technologies: {
-                  some: {
-                    technology: {
-                      name: { equals: cleanTechnology, mode: 'insensitive' },
-                    },
-                  },
-                },
-              }),
-
-              ...(technologyType && {
-                technologies: {
-                  some: {
-                    technology: { type: technologyType },
-                  },
-                },
-              }),
-
-              ...(position && {
-                projects: { some: { position: position } },
-              }),
-
-              ...(availableOnly && {
-                projects: { none: { status: 'ACTIVE' } },
-              }),
-            },
-
-            select: {
-              id: true,
-              realName: true,
-              username: true,
-              position: true,
-              workFormat: true,
-
-              technologies: {
-                select: {
-                  rating: true,
-                  technology: {
-                    select: { name: true, type: true },
-                  },
-                },
-                orderBy: { rating: 'desc' },
-              },
-
-              projects: {
-                where: { status: 'ACTIVE' },
-                select: {
-                  position: true,
-                  status: true,
-                  project: {
-                    select: { name: true, status: true },
-                  },
-                },
-              },
-            },
-          });
-          const maxResult = await this.prisma.userProject.groupBy({
-            by: ['userId'],
-            where: { status: 'ACTIVE' },
-            _count: { projectId: true },
-            orderBy: { _count: { projectId: 'desc' } },
-            take: 1,
-          });
-
-          const maxProjectsInDB = maxResult[0]?._count.projectId ?? 1;
-
-          const employeesWithWorkload = employees.map(emp => {
-            const workloadPercentage = Math.round((emp.projects.length / maxProjectsInDB) * 100);
-            return {
-              ...emp,
-              activeProjectsCount: emp.projects.length,
-              isAvailable: emp.projects.length === 0,
-              workloadPercentage,
-            };
-          });
-
-          const availableCount = employeesWithWorkload.filter(emp => emp.isAvailable).length;
-
-          const averageWorkload = employeesWithWorkload.length
-            ? Math.round(
-                employeesWithWorkload.reduce((sum, emp) => sum + emp.workloadPercentage, 0) /
-                  employeesWithWorkload.length
-              )
-            : 0;
-
-          if (employees.length === 0 && technology) {
-            const similar = await this.prisma.user.findMany({
-              where: { status: 'ACTIVE' },
-              select: {
-                realName: true,
-                technologies: {
-                  select: {
-                    rating: true,
-                    technology: { select: { name: true, type: true } },
-                  },
-                  orderBy: { rating: 'desc' },
-                  take: 3,
-                },
-              },
-              take: 5,
-            });
-
-            return {
-              found: [],
-              notFoundMessage: `No employees found with "${technology}" skill`,
-              suggestions: similar,
-            };
-          }
-
-          return {
-            found: employeesWithWorkload,
-            summary: {
-              totalFound: employeesWithWorkload.length,
-              availableCount,
-              averageWorkload,
-            },
-          };
-        },
-      }),
-    };
+  private async chatExists(chatId: string): Promise<boolean> {
+    const chat = await this.prisma.chat.findUnique({ where: { id: chatId } });
+    return !!chat;
   }
 
   private async generateChatTitle(userMessage: string): Promise<string> {
     try {
-      const response = await generateText({
+      const { text } = await generateText({
         model: openai(this.MODEL),
         system:
           'Generate a concise chat title (max 5 words) based on the user message. Only the title, no quotes.',
         prompt: `Message: "${userMessage}"`,
-        temperature: 0.5,
+        temperature: 0.2,
       });
-      return response.text || 'New Chat';
+      return text || 'New Chat';
     } catch {
       return 'New Chat';
     }
   }
 
-  private trimChatHistory(
-    history: Array<{ role: MessageRole; content: string }>,
-    systemPrompt: string
-  ) {
-    const headTokens = `system: ${systemPrompt}`;
-    const blocks = [headTokens, ...history.map(m => `${m.role}: ${m.content}`)];
+  private trimChatHistory(history: LlmMessage[], systemPrompt: string): LlmMessage[] {
+    const systemTokens = this.encoder.encode(`system: ${systemPrompt}`).length;
+    const historyTokens = history.map(m => this.encoder.encode(`${m.role}: ${m.content}`).length);
 
-    const totalTokens = blocks.reduce((sum, b) => sum + this.encoder.encode(b).length, 0);
-
-    if (totalTokens <= this.MAX_TOKENS) return history;
+    let total = systemTokens + historyTokens.reduce((s, n) => s + n, 0);
+    if (total <= this.MAX_TOKENS) return history;
 
     const trimmed = [...history];
-    while (trimmed.length > 0) {
+    while (trimmed.length > 0 && total > this.MAX_TOKENS) {
+      total -= historyTokens.shift()!;
       trimmed.shift();
-      const candidateBlocks = [headTokens, ...trimmed.map(m => `${m.role}: ${m.content}`)];
-      const tokens = candidateBlocks.reduce((sum, b) => sum + this.encoder.encode(b).length, 0);
-      if (tokens <= this.MAX_TOKENS) break;
     }
-
     return trimmed;
   }
 }

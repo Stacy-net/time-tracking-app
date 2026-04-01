@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Bot } from 'lucide-react';
 import { useEffect } from 'react';
 import { useToast } from '@/shared/hooks/use-toast';
+import { useCreateChat } from '../hooks/useCreateChat';
 import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
 import { ChatList } from '../components/ChatList';
 import { MessagesList } from '../components/MessagesList';
@@ -11,12 +12,16 @@ import {
   useCurrentChatSelector,
   useSendMessageSelector,
   useErrorSelector,
+  useSetCurrentChatSelector,
+  useSetCurrentMessagesSelector,
 } from '../stores/chat/selectors';
 
 export const AiAssistantPage = () => {
   const { toast } = useToast();
   const currentChat = useCurrentChatSelector();
   const sendMessage = useSendMessageSelector();
+  const setCurrentChat = useSetCurrentChatSelector();
+  const setMessages = useSetCurrentMessagesSelector();
   const error = useErrorSelector();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -25,9 +30,21 @@ export const AiAssistantPage = () => {
     toast({ variant: 'destructive', ...TOAST_MESSAGES.CHAT.SEND_FAILED });
   }, [error, toast]);
 
-  const handleSend = (input: string) => {
-    if (!currentChat) return;
-    sendMessage(currentChat, input);
+  const createChat = useCreateChat();
+
+  const handleSend = async (input: string) => {
+    if (!input.trim()) return;
+
+    let chatId = currentChat;
+
+    if (!chatId) {
+      chatId = await createChat.mutateAsync();
+      setCurrentChat(chatId);
+      setMessages([]);
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    sendMessage(chatId, input);
   };
 
   return (
@@ -57,12 +74,11 @@ export const AiAssistantPage = () => {
         <ChatList onSelect={() => setSidebarOpen(false)} />
       </div>
 
-      {/* Chat area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="flex-1 overflow-y-auto">
           <MessagesList onSend={handleSend} />
         </div>
-        <ChatInput disabled={!currentChat} onSend={handleSend} />
+        <ChatInput onSend={handleSend} />
       </div>
     </div>
   );

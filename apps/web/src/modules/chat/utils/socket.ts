@@ -5,19 +5,28 @@ import { useAuthStore } from '@/shared/store/auth/auth.store';
 class SocketService {
   private socket: Socket | null = null;
   private messageCallbacks: Map<string, (message: StreamingMessage) => void> = new Map();
+  onReconnect?: () => void;
 
   connect() {
     if (this.socket?.connected) return;
 
     const backendUrl = import.meta.env.VITE_PUBLIC_API_URL;
-    const token = useAuthStore.getState().accessToken;
 
     this.socket = io(`${backendUrl}/chat`, {
       transports: ['websocket', 'polling'],
-      auth: { token },
+      auth: cb => {
+        const token = useAuthStore.getState().accessToken;
+        cb({ token });
+      },
     });
 
-    this.socket.on('connect', () => console.log('🔌 Socket connected:', this.socket?.id));
+    this.socket.on('connect', () => {
+      console.log('🔌 Socket connected:', this.socket?.id);
+      this.messageCallbacks.forEach((_, chatId) => {
+        this.socket?.emit('subscribe', chatId);
+      });
+      this.onReconnect?.();
+    });
     this.socket.on('disconnect', () => console.log('🔌 Socket disconnected'));
 
     this.socket.on('message', (message: StreamingMessage) => {

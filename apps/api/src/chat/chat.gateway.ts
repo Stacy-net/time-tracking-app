@@ -71,4 +71,8 @@ export class ChatGateway {
   emitMessage(chatId: string, message: EmitMessage) {
     this.server.to(chatId).emit('message', message);
   }
+
+  emitChatDeleted(chatId: string) {
+    this.server.emit('chatDeleted', { chatId });
+  }
 }

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { jwtDecode } from 'jwt-decode';
 import { useAuthStore } from '../store/auth/auth.store';
 import { ROUTES } from '@/shared/config/routes';
 import { API_ROUTES } from '@/shared/config/api-routes';
@@ -8,9 +9,32 @@ export const api = axios.create({
   withCredentials: true,
 });
 
-api.interceptors.request.use(config => {
+const isTokenExpiringSoon = (token: string): boolean => {
+  try {
+    const { exp } = jwtDecode<{ exp: number }>(token);
+    const now = Date.now() / 1000;
+    return exp - now < 30;
+  } catch {
+    return true;
+  }
+};
+
+api.interceptors.request.use(async config => {
   const token = useAuthStore.getState().accessToken;
-  if (token) {
+  if (token && isTokenExpiringSoon(token)) {
+    try {
+      const { data } = await axios.post(
+        `${import.meta.env.VITE_PUBLIC_API_URL}${API_ROUTES.AUTH.REFRESH}`,
+        {},
+        { withCredentials: true }
+      );
+      useAuthStore.getState().setAccessToken(data.accessToken);
+      config.headers.Authorization = `Bearer ${data.accessToken}`;
+    } catch {
+      useAuthStore.getState().clear();
+      window.location.href = `${ROUTES.LOGIN}?error=session_expired`;
+    }
+  } else if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
