@@ -31,10 +31,17 @@ import { useToast } from '@hooks/use-toast';
 import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
 import { formatHours } from '../utils/filter';
 import { useIsMobile } from '../hooks/useIsMobile';
+import { MonthSelector } from '../components/MonthSelector';
 
 export const TimeTrackingPage = () => {
-  const year = 2026;
-  const month = 3;
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth() + 1);
+
+  const handleMonthChange = (newYear: number, newMonth: number) => {
+    setYear(newYear);
+    setMonth(newMonth);
+  };
 
   const isMobile = useIsMobile();
 
@@ -114,9 +121,12 @@ export const TimeTrackingPage = () => {
   return (
     <div className="p-6 pt-12 space-y-4 bg-white">
       <div className="border-b border-gray-100 pb-2">
-        <h1 className="text-xl font-bold text-gray-900">Employee Time Tracking</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-bold text-gray-900">Employee Time Tracking</h1>
+          <MonthSelector year={year} month={month} onChange={handleMonthChange} />
+        </div>
         <p className="text-gray-500 text-sm mt-1">
-          Here you can view employees’ worked hours and quickly filter the data by the criteria you
+          Here you can view employees' worked hours and quickly filter the data by the criteria you
           need.
         </p>
       </div>
