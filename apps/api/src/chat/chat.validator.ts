@@ -1,11 +1,17 @@
 import { Injectable } from '@nestjs/common';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
 export interface ValidationResult {
   isValid: boolean;
   correctedResponse: string | null;
   issues: string[];
+  corrections: ValidationCorrection[];
+}
+
+export interface ValidationCorrection {
+  type: 'EXCLUDE' | 'WARNING' | 'COUNT_FIX';
+  employeeName?: string;
+  reason: string;
+  detail?: string;
 }
 
 interface EmployedTime {
@@ -49,11 +55,9 @@ const SKILL_KEYWORDS: Record<string, string[]> = {
 function hasSkillForCategory(skills: string[], category: string): boolean {
   const normalized = skills.map(s => s.toLowerCase());
   const keywords = SKILL_KEYWORDS[category];
-
   if (keywords) {
     return normalized.some(s => keywords.some(k => s.includes(k)));
   }
-
   return normalized.some(s => s.includes(category));
 }
 
@@ -63,12 +67,9 @@ function detectSkillCategory(query: string): string | null {
   if (q.includes('frontend')) return 'frontend';
   if (q.includes('design')) return 'design';
   if (/\bai\b/.test(q)) return 'ai';
-
   const techMatch = q.match(/\b(react|node\.?js|nestjs|next\.?js|angular|vue|figma)\b/);
   return techMatch ? techMatch[1].toLowerCase() : null;
 }
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -83,8 +84,6 @@ function countCards(response: string): number {
   return (response.match(/👤\s/g) || []).length;
 }
 
-// ─── Validator ───────────────────────────────────────────────────────────────
-
 @Injectable()
 export class ResponseValidator {
   async validate(
@@ -94,7 +93,7 @@ export class ResponseValidator {
   ): Promise<ValidationResult> {
     const employees = this.extractEmployees(toolResults);
     if (employees.length === 0) {
-      return { isValid: true, correctedResponse: null, issues: [] };
+      return { isValid: true, correctedResponse: null, issues: [], corrections: [] };
     }
 
     const employeeMap = new Map(employees.filter(e => e.name).map(e => [e.name!.toLowerCase(), e]));
@@ -109,22 +108,20 @@ export class ResponseValidator {
     ];
 
     if (issues.length === 0) {
-      return { isValid: true, correctedResponse: null, issues: [] };
+      return { isValid: true, correctedResponse: null, issues: [], corrections: [] };
     }
 
     console.log('[RuleValidator] Issues found:', issues);
 
-    const corrected = this.applyCorrections(aiResponse, issues);
+    const corrections = this.buildCorrections(issues);
+    const corrected = this.applyCorrections(aiResponse, issues, corrections);
 
-    return { isValid: false, correctedResponse: corrected, issues };
+    return { isValid: false, correctedResponse: corrected, issues, corrections };
   }
-
-  // ─── Individual checks ─────────────────────────────────────────────────────
 
   private checkNames(response: string, map: Map<string, ToolEmployee>): string[] {
     const issues: string[] = [];
     const cardNames = response.matchAll(/👤\s*\*{0,2}(.+?)\*{0,2}\s*—/g);
-
     for (const m of cardNames) {
       const name = m[1].trim();
       if (!map.has(name.toLowerCase())) {
@@ -136,11 +133,9 @@ export class ResponseValidator {
 
   private checkNumbers(response: string, map: Map<string, ToolEmployee>): string[] {
     const issues: string[] = [];
-
     for (const [, emp] of map) {
       if (!emp.name || emp.employedTime?.loadPct === undefined) continue;
       if (!response.includes(emp.name)) continue;
-
       const block = getEmployeeBlock(response, emp.name);
       const match = block.match(/Load:\s*(\d+)%/i);
       if (match && parseInt(match[1], 10) !== emp.employedTime.loadPct) {
@@ -159,11 +154,9 @@ export class ResponseValidator {
   ): string[] {
     if (!/available|free|who can/i.test(query)) return [];
     const issues: string[] = [];
-
     for (const [, emp] of map) {
       if (!emp.name || !emp.employedTime) continue;
       const load = emp.employedTime.loadPct ?? 0;
-
       if (load >= 100 && /✅\s*Available/i.test(getEmployeeBlock(response, emp.name))) {
         issues.push(`WRONG_AVAILABILITY: ${emp.name} has loadPct ${load}% but listed as Available`);
       }
@@ -175,13 +168,10 @@ export class ResponseValidator {
     const category = detectSkillCategory(query);
     if (!category) return [];
     const issues: string[] = [];
-
     for (const [, emp] of map) {
       if (!emp.name || !emp.skills) continue;
-
       const block = getEmployeeBlock(response, emp.name);
       const isIncluded = block && /✅\s*Available|→\s*Include/i.test(block);
-
       if (isIncluded && !hasSkillForCategory(emp.skills, category)) {
         issues.push(
           `MISSING_SKILL: ${emp.name} lacks ${category} skills (has: ${emp.skills.join(', ')}) but included in results`
@@ -194,10 +184,8 @@ export class ResponseValidator {
   private checkCounts(response: string): string[] {
     const match = response.match(/(\d+)\s*available\s*out\s*of\s*(\d+)\s*total/i);
     if (!match) return [];
-
     const stated = parseInt(match[1], 10);
     const actual = countCards(response);
-
     return stated !== actual
       ? [`WRONG_COUNT: States "${stated} available" but shows ${actual} employee cards`]
       : [];
@@ -205,7 +193,6 @@ export class ResponseValidator {
 
   private checkWarnings(response: string, map: Map<string, ToolEmployee>): string[] {
     const issues: string[] = [];
-
     for (const [, emp] of map) {
       if (!emp.name || !emp.employedTime || !response.includes(emp.name)) continue;
 
@@ -217,7 +204,6 @@ export class ResponseValidator {
         untrackedHours = 0,
       } = emp.employedTime;
 
-      // Overtime
       if (overtimeHours > 0 && loadPct > 100) {
         const hasWarning = response.includes('overloaded') || response.includes('overtime');
         if (!hasWarning) {
@@ -225,7 +211,6 @@ export class ResponseValidator {
         }
       }
 
-      // Near capacity
       if (loadPct >= 90 && loadPct < 100) {
         const hasWarning =
           response.includes('nearly at full capacity') || response.includes('near capacity');
@@ -236,12 +221,10 @@ export class ResponseValidator {
         }
       }
 
-      // PTO
       if (ptoHours > 0 && !response.includes(`${ptoHours}h PTO`)) {
         issues.push(`MISSING_WARNING: ${emp.name} has ${ptoHours}h PTO but no PTO warning`);
       }
 
-      // Untracked — only if employee has some work logged and < 100% untracked
       if (untrackedPct >= 10 && untrackedPct < 100 && loadPct > 0) {
         const hasWarning = response.toLowerCase().includes('untracked');
         if (!hasWarning) {
@@ -250,119 +233,151 @@ export class ResponseValidator {
           );
         }
       }
+
+      if (emp.workFormat === 'PART_TIME') {
+        const hasCard = new RegExp(`👤\\s*\\*{0,2}${escapeRegex(emp.name)}\\*{0,2}`, 'i').test(
+          response
+        );
+        if (!hasCard) continue;
+
+        const block = getEmployeeBlock(response, emp.name);
+        const hasPartTimeNote =
+          /part[- ]?time/i.test(block) ||
+          /reduced (norm|hours)/i.test(block) ||
+          /norm:\s*\d+h/i.test(block);
+        if (!hasPartTimeNote) {
+          const norm = emp.employedTime.norm ?? 0;
+          issues.push(
+            `MISSING_WARNING: ${emp.name} is PART_TIME (norm ${norm}h) but no part-time note`
+          );
+        }
+      }
     }
     return issues;
   }
 
-  // ─── Corrections ───────────────────────────────────────────────────────────
-
-  private applyCorrections(response: string, issues: string[]): string {
-    let corrected = response;
-    const corrections: string[] = [];
-
-    for (const issue of issues) {
-      const match = issue.match(/MISSING_SKILL:\s*(.+?)\s*lacks/);
-      if (match) {
-        corrected = this.removeEmployeeCard(corrected, match[1]);
-        corrected = this.markExcluded(corrected, match[1], 'no matching skills');
-        corrections.push(`Removed ${match[1]} (lacks required skills)`);
-      }
-    }
-
-    for (const issue of issues) {
-      const match = issue.match(/WRONG_AVAILABILITY:\s*(.+?)\s*has/);
-      if (match) {
-        corrected = this.removeEmployeeCard(corrected, match[1]);
-        corrected = this.markExcluded(corrected, match[1], 'loadPct >= 100%');
-        corrections.push(`Removed ${match[1]} (not available)`);
-      }
-    }
-
-    const finalCards = countCards(corrected);
-    corrected = corrected.replace(/(\d+)\s*(available\s*out\s*of)/i, `${finalCards} $2`);
-    if (issues.some(i => i.startsWith('WRONG_COUNT'))) {
-      corrections.push(`Fixed available count to ${finalCards}`);
-    }
-
-    const warnings = this.buildMissingWarnings(issues);
-    if (warnings.length > 0) {
-      corrected = this.insertWarnings(corrected, warnings);
-      corrections.push(`Added ${warnings.length} missing warning(s)`);
-    }
-
-    if (corrections.length > 0) {
-      const note = `\n\n🔧 **Validator correction:** ${corrections.join('; ')}.`;
-      corrected = corrected.includes('🔧 **Validator correction:')
-        ? corrected.replace(/\n*🔧 \*\*Validator correction:.*$/s, note)
-        : corrected + note;
-    }
-
-    return corrected;
-  }
-
-  private buildMissingWarnings(issues: string[]): string[] {
-    const warnings: string[] = [];
+  private buildCorrections(issues: string[]): ValidationCorrection[] {
+    const corrections: ValidationCorrection[] = [];
 
     for (const issue of issues) {
       let match: RegExpMatchArray | null;
 
+      match = issue.match(/MISSING_SKILL:\s*(.+?)\s*lacks\s*(.+?)\s*skills/);
+      if (match) {
+        corrections.push({
+          type: 'EXCLUDE',
+          employeeName: match[1],
+          reason: `Lacks required ${match[2]} skills`,
+        });
+        continue;
+      }
+
+      match = issue.match(/WRONG_AVAILABILITY:\s*(.+?)\s*has\s*loadPct\s*(\d+)%/);
+      if (match) {
+        corrections.push({
+          type: 'EXCLUDE',
+          employeeName: match[1],
+          reason: `loadPct ${match[2]}% — not available`,
+        });
+        continue;
+      }
+
       match = issue.match(/MISSING_WARNING:\s*(.+?)\s*has\s*(\d+)h\s*overtime/);
       if (match) {
-        warnings.push(
-          `🔥 **${match[1]}** is overloaded with ${match[2]}h overtime. Consider rebalancing workload.`
-        );
+        corrections.push({
+          type: 'WARNING',
+          employeeName: match[1],
+          reason: `Overloaded with ${match[2]}h overtime`,
+          detail: `🔥 **${match[1]}** is overloaded with ${match[2]}h overtime. Consider rebalancing workload.`,
+        });
         continue;
       }
 
       match = issue.match(/MISSING_WARNING:\s*(.+?)\s*is at\s*(\d+)%.*near capacity/);
       if (match) {
-        warnings.push(
-          `⚠️ **${match[1]}** is at ${match[2]}% — nearly at full capacity. Limited availability remaining.`
-        );
+        corrections.push({
+          type: 'WARNING',
+          employeeName: match[1],
+          reason: `At ${match[2]}% — near capacity`,
+          detail: `⚠️ **${match[1]}** is at ${match[2]}% — nearly at full capacity. Limited availability remaining.`,
+        });
         continue;
       }
 
       match = issue.match(/MISSING_WARNING:\s*(.+?)\s*has\s*(\d+)%\s*untracked time\s*\((\d+)h\)/);
       if (match) {
-        warnings.push(
-          `📊 **${match[1]}** has ${match[2]}% untracked time (${match[3]}h). Actual workload may be higher.`
-        );
+        corrections.push({
+          type: 'WARNING',
+          employeeName: match[1],
+          reason: `${match[2]}% untracked time (${match[3]}h)`,
+          detail: `📊 **${match[1]}** has ${match[2]}% untracked time (${match[3]}h). Actual workload may be higher.`,
+        });
         continue;
       }
 
       match = issue.match(/MISSING_WARNING:\s*(.+?)\s*has\s*(\d+)h\s*PTO/);
       if (match) {
-        warnings.push(
-          `🏖 **${match[1]}** has ${match[2]}h PTO this month, reducing effective availability.`
-        );
+        corrections.push({
+          type: 'WARNING',
+          employeeName: match[1],
+          reason: `${match[2]}h PTO this month`,
+          detail: `🏖 **${match[1]}** has ${match[2]}h PTO this month, reducing effective availability.`,
+        });
+        continue;
+      }
+
+      match = issue.match(/MISSING_WARNING:\s*(.+?)\s*is PART_TIME\s*\(norm\s*(\d+)h\)/);
+      if (match) {
+        corrections.push({
+          type: 'WARNING',
+          employeeName: match[1],
+          reason: `Part-time employee (norm ${match[2]}h)`,
+          detail: `🕐 **${match[1]}** works part-time (norm: ${match[2]}h/month). Effective free hours are lower than full-time employees.`,
+        });
+        continue;
+      }
+
+      if (issue.startsWith('WRONG_COUNT')) {
+        corrections.push({ type: 'COUNT_FIX', reason: issue });
       }
     }
-    return warnings;
+
+    return corrections;
   }
 
-  private insertWarnings(response: string, warnings: string[]): string {
-    const summaryIdx = response.lastIndexOf('👥 Total:');
-    if (summaryIdx === -1) return response;
+  private applyCorrections(
+    response: string,
+    issues: string[],
+    corrections: ValidationCorrection[]
+  ): string {
+    if (corrections.length === 0) return response;
 
-    const hasSection = /⚠️\s*\*{0,2}Warnings\*{0,2}/i.test(response);
-    const block = hasSection
-      ? warnings.join('\n') + '\n\n'
-      : `⚠️ **Warnings**\n\n${warnings.join('\n')}\n\n`;
+    const sections: string[] = [];
 
-    return response.slice(0, summaryIdx) + block + response.slice(summaryIdx);
-  }
+    const exclusions = corrections.filter(c => c.type === 'EXCLUDE');
+    if (exclusions.length > 0) {
+      sections.push(
+        '**Excluded by validator:**\n' +
+          exclusions.map(c => `- ❌ **${c.employeeName}** — ${c.reason}`).join('\n')
+      );
+    }
 
-  private removeEmployeeCard(response: string, name: string): string {
-    const regex = new RegExp(
-      `\\n*👤\\s*\\*{0,2}${escapeRegex(name)}\\*{0,2}[\\s\\S]*?(?=\\n👤|\\n⚠️|\\n👥|\\n✅ \\*\\*Self|$)`,
-      'i'
-    );
-    return response.replace(regex, '');
-  }
+    const warnings = corrections.filter(c => c.type === 'WARNING' && c.detail);
+    if (warnings.length > 0) {
+      sections.push('**Additional warnings:**\n' + warnings.map(c => `- ${c.detail}`).join('\n'));
+    }
 
-  private markExcluded(response: string, name: string, reason: string): string {
-    const regex = new RegExp(`(${escapeRegex(name)}[^\\n]*?)→\\s*Include`, 'i');
-    return response.replace(regex, `$1→ **Exclude** (${reason})`);
+    const actualCards = countCards(response) - exclusions.length;
+    const countFix = corrections.find(c => c.type === 'COUNT_FIX');
+    if (countFix) {
+      sections.push(`**Count corrected:** ${actualCards} available employees.`);
+    }
+
+    if (sections.length === 0) return response;
+
+    const addendum = '\n\n---\n🔧 **Validator review**\n\n' + sections.join('\n\n');
+    const cleaned = response.replace(/\n*---\n🔧 \*\*Validator review\*\*[\s\S]*$/s, '');
+    return cleaned + addendum;
   }
 
   private extractEmployees(toolResults: Record<string, unknown>[]): ToolEmployee[] {
