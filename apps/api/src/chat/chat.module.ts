@@ -5,6 +5,7 @@ import { ChatController } from './chat.controller';
 import { AI_SDK_SYSTEM_PROMPT } from './constants/promt';
 import { ResponseValidator } from './chat.validator';
 import { WorkloadAggregator } from './workload.aggregator';
+import { ScoringService } from './scoring/scoring.service';
 import { AuthModule } from '../auth/auth.module';
 import { JwtModule } from '@nestjs/jwt';
 import { WsJwtGuard } from '../auth/guards/ws-jwt.guard';
@@ -18,6 +19,7 @@ import { WsJwtGuard } from '../auth/guards/ws-jwt.guard';
     WorkloadAggregator,
     WsJwtGuard,
     ResponseValidator,
+    ScoringService,
     {
       provide: 'AI_SDK_SYSTEM_PROMPT',
       useValue: AI_SDK_SYSTEM_PROMPT,

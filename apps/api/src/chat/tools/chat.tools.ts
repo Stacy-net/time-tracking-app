@@ -2,6 +2,8 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import { PrismaService, UserWorkFormat } from '@time-tracking-app/database';
 import { WorkloadAggregator } from '../workload.aggregator';
+import { ScoringService } from '../scoring/scoring.service';
+import { ScoringResult } from '../scoring/scoring.types';
 import {
   FULL_TIME_NORM,
   parseTechnologyInput,
@@ -11,7 +13,11 @@ import {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggregator) {
+export function buildChatTools(
+  prisma: PrismaService,
+  aggregator: WorkloadAggregator,
+  scoring: ScoringService
+) {
   return {
     // ═══════════════════════════════════════════════════════════════════════════
     // getEmployees
@@ -169,21 +175,18 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
 
       execute: async ({ availableOnly, overloadedOnly, workFormat, technology, projectDomain }) => {
         try {
-          // ── Sanitize ───────────────────────────────────────────────────
           const { tech, techType } = parseTechnologyInput(technology);
           const domain = projectDomain?.trim() || undefined;
           const filterAvailable = availableOnly === true || undefined;
           const filterOverloaded = overloadedOnly === true || undefined;
           const rawWorkFormat = (workFormat?.trim() || undefined) as UserWorkFormat | undefined;
 
-          // ── Anti-hallucination guard ────────────────────────────────────
           const isPlainLoadQuery =
             (filterAvailable || filterOverloaded) && !tech && !techType && !domain;
 
           const queryWorkFormat = isPlainLoadQuery ? undefined : rawWorkFormat;
           const queryTechType = isPlainLoadQuery ? undefined : techType;
 
-          // ── Query employees ────────────────────────────────────────────
           const employees = await prisma.user.findMany({
             where: {
               status: 'ACTIVE',
@@ -242,7 +245,6 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
             };
           }
 
-          // ── Compute workload ───────────────────────────────────────────
           const workFormatMap = Object.fromEntries(employees.map(e => [e.id, e.workFormat]));
           const workloadMap = await aggregator.compute(
             employees.map(e => e.id),
@@ -294,7 +296,6 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
             };
           });
 
-          // ── Filter & sort ──────────────────────────────────────────────
           const totalBeforeFilter = results.length;
 
           if (filterAvailable) results = results.filter(r => r.employedTime.loadPct < 100);
@@ -466,6 +467,288 @@ export function buildChatTools(prisma: PrismaService, aggregator: WorkloadAggreg
           };
         } catch (error) {
           console.error('[getProjects] error:', error);
+          return { status: 'error', code: 'DB_ERROR' };
+        }
+      },
+    }),
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // scoreCandidates
+    // ═══════════════════════════════════════════════════════════════════════════
+    scoreCandidates: tool({
+      description:
+        'Scores and ranks employees for a specific role, project, or task. ' +
+        'Returns structured JSON with numerical scores per criterion ' +
+        '(skillsMatch, availability, domainExperience, riskLevel) and a weighted totalScore. ' +
+        'Use when the user asks to "find the best candidate", "rank developers", ' +
+        '"score candidates", "who is the best fit", or any comparative/ranking query. ' +
+        'Do NOT use for simple listing — only for scoring/ranking.',
+
+      inputSchema: z.object({
+        requiredSkills: z
+          .array(z.string())
+          .optional()
+          .describe('Skills needed. E.g. ["React", "TypeScript", "Node.js"]'),
+        domain: z.string().optional().describe('Project domain, e.g. "FoodTech", "FinTech".'),
+        projectName: z.string().optional().describe('Target project name if specified.'),
+        technology: z.string().optional().describe('Technology filter to narrow candidates.'),
+        technologyType: z
+          .enum(['BACKEND', 'FRONTEND', 'DESIGN', 'AI'])
+          .optional()
+          .describe('Technology category filter.'),
+        prioritizeAvailability: z
+          .boolean()
+          .optional()
+          .describe('true when user emphasizes availability over other factors.'),
+        topN: z.number().optional().describe('Return only top N candidates. Default: all.'),
+      }),
+
+      execute: async ({
+        requiredSkills: rawSkills,
+        domain: rawDomain,
+        projectName: rawProjectName,
+        technology: rawTechnology,
+        technologyType: rawTechType,
+        prioritizeAvailability: rawPrioritize,
+        topN: rawTopN,
+      }) => {
+        try {
+          let skills = (rawSkills ?? []).filter(s => s.trim().length > 0);
+          let resolvedDomain = rawDomain?.trim() || null;
+          let resolvedProjectName = rawProjectName?.trim() || null;
+          const technology = rawTechnology?.trim() || undefined;
+          const prioritizeAvailability = rawPrioritize === true;
+          const topN = rawTopN && rawTopN > 1 ? rawTopN : undefined; // ignore topN: 1, default to 10
+
+          const technologyType =
+            (resolvedDomain || resolvedProjectName || skills.length > 0) && !technology
+              ? undefined
+              : rawTechType || undefined;
+
+          if (resolvedProjectName && skills.length === 0) {
+            const project = await prisma.project.findFirst({
+              where: {
+                OR: resolvedProjectName.split(/\s+/).map(word => ({
+                  name: { contains: word, mode: 'insensitive' as const },
+                })),
+              },
+              include: {
+                users: {
+                  where: { status: 'ACTIVE' },
+                  include: {
+                    user: {
+                      select: {
+                        technologies: {
+                          select: { technology: { select: { name: true } } },
+                          orderBy: { rating: 'desc' },
+                          take: 5,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            });
+
+            if (project) {
+              resolvedDomain = resolvedDomain || project.domain || null;
+              resolvedProjectName = project.name;
+
+              if (skills.length === 0) {
+                const teamSkills = project.users.flatMap(u =>
+                  u.user.technologies.map(t => t.technology.name)
+                );
+                const freq: Record<string, number> = {};
+                teamSkills.forEach(s => {
+                  freq[s] = (freq[s] || 0) + 1;
+                });
+                skills = Object.entries(freq)
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 5)
+                  .map(([name]) => name);
+              }
+            }
+          }
+
+          const { weights, explanation: weightsExplanation } = scoring.determineWeights({
+            hasProject: !!resolvedProjectName,
+            hasDomain: !!resolvedDomain,
+            prioritizeAvailability: prioritizeAvailability === true,
+          });
+
+          const { tech, techType } = parseTechnologyInput(technology);
+          const effectiveTechType = technologyType || techType || undefined;
+
+          if (resolvedDomain && skills.length === 0 && !tech && !effectiveTechType) {
+            const domainProjects = await prisma.project.findMany({
+              where: { domain: { equals: resolvedDomain, mode: 'insensitive' } },
+              include: {
+                users: {
+                  where: { status: 'ACTIVE' },
+                  include: {
+                    user: {
+                      select: {
+                        technologies: {
+                          select: { technology: { select: { name: true } } },
+                          orderBy: { rating: 'desc' },
+                          take: 5,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            });
+
+            if (domainProjects.length > 0) {
+              const teamSkills = domainProjects.flatMap(p =>
+                p.users.flatMap(u => u.user.technologies.map(t => t.technology.name))
+              );
+              const freq: Record<string, number> = {};
+              teamSkills.forEach(s => {
+                freq[s] = (freq[s] || 0) + 1;
+              });
+              skills = Object.entries(freq)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5)
+                .map(([name]) => name);
+            }
+          }
+
+          const employees = await prisma.user.findMany({
+            where: {
+              status: 'ACTIVE',
+              ...(tech && {
+                technologies: {
+                  some: { technology: { name: { equals: tech, mode: 'insensitive' } } },
+                },
+              }),
+              ...(effectiveTechType && {
+                technologies: { some: { technology: { type: effectiveTechType } } },
+              }),
+            },
+            select: {
+              ...employeeBaseSelect,
+              technologies: {
+                select: { rating: true, technology: { select: { name: true, type: true } } },
+                orderBy: { rating: 'desc' },
+                take: 10,
+              },
+              projects: {
+                select: {
+                  status: true,
+                  position: true,
+                  project: {
+                    select: {
+                      id: true,
+                      name: true,
+                      domain: true,
+                      status: true,
+                      projectManager: { select: { realName: true } },
+                    },
+                  },
+                },
+              },
+            },
+          });
+
+          if (employees.length === 0) {
+            return {
+              scoring: {
+                query: `Score candidates${resolvedProjectName ? ` for ${resolvedProjectName}` : ''}`,
+                weightsUsed: weights,
+                weightsExplanation,
+                candidates: [],
+                noCandidatesMessage:
+                  'No employees found matching the filter criteria. Try broadening your search.',
+              } satisfies ScoringResult,
+            };
+          }
+
+          const workFormatMap = Object.fromEntries(employees.map(e => [e.id, e.workFormat]));
+          const workloadMap = await aggregator.compute(
+            employees.map(e => e.id),
+            workFormatMap
+          );
+
+          const employeeData = employees.map(emp => {
+            const wl = workloadMap[emp.id];
+            return {
+              id: emp.id,
+              name: employeeName(emp),
+              position: emp.position,
+              workFormat: emp.workFormat,
+              skills: emp.technologies.map(t => t.technology.name),
+              activeProjects: emp.projects
+                .filter(p => p.status === 'ACTIVE')
+                .map(p => ({
+                  name: p.project.name,
+                  domain: p.project.domain ?? null,
+                  position: p.position,
+                  pm: p.project.projectManager?.realName ?? null,
+                })),
+              pastProjects: emp.projects
+                .filter(p => p.status !== 'ACTIVE')
+                .map(p => ({
+                  name: p.project.name,
+                  domain: p.project.domain ?? null,
+                })),
+              employedTime: {
+                loadPct: wl?.loadPct ?? 0,
+                totalLogged: wl?.totalLogged ?? 0,
+                norm: wl?.norm ?? FULL_TIME_NORM,
+                overtimeHours: wl?.overtimeHours ?? 0,
+                ptoHours: wl?.ptoHours ?? 0,
+                untrackedHours: wl?.untrackedHours ?? 0,
+                billableHours: wl?.billableHours ?? 0,
+                nonBillableHours: wl?.nonBillableHours ?? 0,
+                untrackedPct: wl?.untrackedPct ?? 0,
+              },
+              perProject: wl?.perProject ?? [],
+            };
+          });
+
+          let candidates = scoring.scoreEmployees(
+            employeeData,
+            {
+              requiredSkills: skills,
+              domain: resolvedDomain,
+              projectName: resolvedProjectName,
+            },
+            weights
+          );
+
+          // Limit results: use topN if specified, otherwise cap at 10
+          const limit = topN && topN > 1 ? topN : 10;
+          candidates = candidates.slice(0, limit);
+
+          const allZeroSkills =
+            skills.length > 0 && candidates.every(c => c.criteria.skillsMatch.score === 0);
+
+          const queryDesc = [
+            resolvedProjectName ? `for project "${resolvedProjectName}"` : '',
+            resolvedDomain ? `in ${resolvedDomain} domain` : '',
+            skills.length > 0 ? `requiring ${skills.join(', ')}` : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+
+          return {
+            scoring: {
+              query: `Score candidates ${queryDesc}`.trim(),
+              weightsUsed: weights,
+              weightsExplanation,
+              candidates,
+              totalEvaluated: employeeData.length,
+              ...(allZeroSkills && {
+                noCandidatesMessage:
+                  `No employees have the required skills (${skills.join(', ')}). ` +
+                  `Showing ${candidates.length} closest alternatives ranked by availability and risk.`,
+              }),
+            } satisfies ScoringResult,
+          };
+        } catch (error) {
+          console.error('[scoreCandidates] error:', error);
           return { status: 'error', code: 'DB_ERROR' };
         }
       },
