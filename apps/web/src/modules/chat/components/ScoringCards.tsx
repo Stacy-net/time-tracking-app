@@ -1,7 +1,6 @@
 import { Trophy, AlertTriangle, Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Card, CardContent } from '@/shared/components/ui/card';
 import { Progress } from '@/shared/components/ui/progress';
-import { Badge } from '@/shared/components/ui/badge';
 import {
   Tooltip,
   TooltipContent,
@@ -68,6 +67,8 @@ function formatWorkFormat(wf: string): string {
   return wf === 'PART_TIME' ? 'Part-time' : 'Full-time';
 }
 
+// ─── Criterion Row ───────────────────────────────────────────────────────────
+
 function CriterionRow({ label, criterion }: { label: string; criterion: CriterionScore }) {
   return (
     <TooltipProvider delayDuration={200}>
@@ -90,6 +91,8 @@ function CriterionRow({ label, criterion }: { label: string; criterion: Criterio
     </TooltipProvider>
   );
 }
+
+// ─── Single Candidate Card ───────────────────────────────────────────────────
 
 function CandidateCard({ candidate, position }: { candidate: CandidateScoring; position: number }) {
   const risk = riskBadge(candidate.criteria.riskLevel.score);
@@ -149,6 +152,8 @@ function CandidateCard({ candidate, position }: { candidate: CandidateScoring; p
   );
 }
 
+// ─── Weights Summary ─────────────────────────────────────────────────────────
+
 function WeightsSummary({ result }: { result: ScoringResult }) {
   const w = result.weightsUsed;
   const weights = [
@@ -159,16 +164,13 @@ function WeightsSummary({ result }: { result: ScoringResult }) {
   ].filter(item => item.value > 0);
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-      <span>Weights:</span>
-      {weights.map(item => (
-        <Badge key={item.label} variant="secondary" className="text-xs font-normal">
-          {item.label} {Math.round(item.value * 100)}%
-        </Badge>
-      ))}
-    </div>
+    <p className="text-xs text-muted-foreground">
+      Weights: {weights.map(item => `${item.label} ${Math.round(item.value * 100)}%`).join(' · ')}
+    </p>
   );
 }
+
+// ─── Main Component ──────────────────────────────────────────────────────────
 
 interface ScoringCardsProps {
   scoring: ScoringResult;
@@ -188,7 +190,7 @@ export const ScoringCards: React.FC<ScoringCardsProps> = ({ scoring }) => {
 
   return (
     <div className="space-y-3 my-2">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="space-y-2">
         <div className="flex items-center gap-2">
           <Trophy className="size-4 text-brand" />
           <span className="text-sm font-medium">
