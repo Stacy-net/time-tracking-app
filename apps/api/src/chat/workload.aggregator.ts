@@ -30,6 +30,14 @@ export interface WorkloadEntry {
 
 type ProjectAccumulator = Record<string, Record<string, Omit<ProjectHours, 'projectId'>>>;
 
+interface LoadSummary {
+  userId: string;
+  totalHours: number;
+  ptoHours: number;
+  norm: number;
+  loadPct: number;
+}
+
 @Injectable()
 export class WorkloadAggregator {
   constructor(private readonly prisma: PrismaService) {}
@@ -50,6 +58,60 @@ export class WorkloadAggregator {
       new Date(Date.UTC(y, m - 1, 1)),
       new Date(Date.UTC(y, m, 1))
     );
+  }
+
+  async preFilterByLoad(
+    userIds: string[],
+    workFormatMap: Record<string, string>,
+    periodStart: Date,
+    periodEnd: Date,
+    filter: 'available' | 'overloaded'
+  ): Promise<string[]> {
+    if (userIds.length === 0) return [];
+
+    const summaries = await this.fetchLoadSummaries(userIds, workFormatMap, periodStart, periodEnd);
+
+    return summaries
+      .filter(s => (filter === 'available' ? s.loadPct < 100 : s.loadPct > 100))
+      .map(s => s.userId);
+  }
+
+  private async fetchLoadSummaries(
+    userIds: string[],
+    workFormatMap: Record<string, string>,
+    periodStart: Date,
+    periodEnd: Date
+  ): Promise<LoadSummary[]> {
+    const [timeframeSums, ptoSums] = await Promise.all([
+      this.prisma.timeFrame.groupBy({
+        by: ['userId'],
+        where: {
+          userId: { in: userIds },
+          date: { gte: periodStart, lt: periodEnd },
+        },
+        _sum: { hours: true },
+      }),
+      this.prisma.ptoEntry.groupBy({
+        by: ['userId'],
+        where: {
+          userId: { in: userIds },
+          date: { gte: periodStart, lt: periodEnd },
+        },
+        _sum: { hours: true },
+      }),
+    ]);
+
+    const tfMap = new Map(timeframeSums.map(r => [r.userId, Number(r._sum.hours ?? 0)]));
+    const ptoMap = new Map(ptoSums.map(r => [r.userId, Number(r._sum.hours ?? 0)]));
+
+    return userIds.map(uid => {
+      const totalHours = tfMap.get(uid) ?? 0;
+      const ptoHours = ptoMap.get(uid) ?? 0;
+      const norm = workFormatMap[uid] === 'PART_TIME' ? PART_TIME_NORM : FULL_TIME_NORM;
+      const loadPct = Math.round(((totalHours + ptoHours) / norm) * 100);
+
+      return { userId: uid, totalHours, ptoHours, norm, loadPct };
+    });
   }
 
   async computeForPeriod(
@@ -73,8 +135,6 @@ export class WorkloadAggregator {
 
     return result;
   }
-
-  // ─── Data fetching ─────────────────────────────────────────────────────────
 
   private fetchTimeFrames(userIds: string[], start: Date, end: Date) {
     return this.prisma.timeFrame.findMany({
@@ -105,8 +165,6 @@ export class WorkloadAggregator {
       select: { userId: true, hours: true },
     });
   }
-
-  // ─── Processing ────────────────────────────────────────────────────────────
 
   private initEntries(
     userIds: string[],

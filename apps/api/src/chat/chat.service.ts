@@ -27,7 +27,7 @@ export class ChatService {
     private readonly scoringService: ScoringService,
     @Inject('AI_SDK_SYSTEM_PROMPT') private readonly systemPrompt: string
   ) {
-    this.encoder = encoding_for_model('gpt-4o-mini');
+    this.encoder = encoding_for_model('gpt-4o');
   }
 
   // ─── Public API ──────────────────────────────────────────────────────────────
