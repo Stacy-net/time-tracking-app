@@ -13,6 +13,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   sendMessage: async (chatId, message) => {
     set({ loading: true, error: null });
 
+    await get().subscribeToChat(chatId);
+
     const userMessage: Message = {
       id: `temp-${Date.now()}`,
       role: 'user',
@@ -67,9 +69,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     set({ currentChatId: chatId });
   },
 
-  subscribeToChat: chatId => {
+  subscribeToChat: async (chatId: string) => {
     socketService.connect();
-    socketService.subscribeToChatUpdates(chatId, msg => {
+    await socketService.subscribeToChatUpdates(chatId, msg => {
       get().handleStreamingMessage(msg);
     });
     socketService.onReconnect = () => {

@@ -7,22 +7,24 @@ import { CreateMessageDto } from './dto/create-message.dto';
 import { Chat, ChatMessage, MessageRole, PrismaService } from '@time-tracking-app/database';
 import { WorkloadAggregator } from './workload.aggregator';
 import { buildChatTools } from './tools/chat.tools';
+import { ResponseValidator } from './chat.validator';
 
 type LlmMessage = { role: MessageRole; content: string };
 
 @Injectable()
 export class ChatService {
   private readonly encoder: ReturnType<typeof encoding_for_model>;
-  private readonly MODEL = 'gpt-4o-mini';
+  private readonly MODEL = 'gpt-4o';
   private readonly MAX_TOKENS = 100_000;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly chatGateway: ChatGateway,
     private readonly workloadAggregator: WorkloadAggregator,
+    private readonly responseValidator: ResponseValidator,
     @Inject('AI_SDK_SYSTEM_PROMPT') private readonly systemPrompt: string
   ) {
-    this.encoder = encoding_for_model('gpt-4o-mini');
+    this.encoder = encoding_for_model('gpt-4o');
   }
 
   // ─── Public API ──────────────────────────────────────────────────────────────
@@ -67,7 +69,13 @@ export class ChatService {
       updatedAt: new Date(),
     });
 
-    void this.streamAIResponse({ chatId, messages: messagesForLLM, createdAt, messageId });
+    void this.streamAIResponse({
+      chatId,
+      messages: messagesForLLM,
+      createdAt,
+      messageId,
+      userMessage,
+    });
   }
 
   async createChat(userId: string): Promise<string> {
@@ -113,14 +121,17 @@ export class ChatService {
     messages,
     createdAt,
     messageId,
+    userMessage,
   }: {
     chatId: string;
     messages: LlmMessage[];
     createdAt: Date;
     messageId: string;
+    userMessage: string;
   }): Promise<void> {
     let finalText = '';
     let dbErrorOccurred = false;
+    const toolResults: Record<string, unknown>[] = [];
 
     try {
       const stream = streamText({
@@ -142,8 +153,12 @@ export class ChatService {
         }
 
         if (part.type === 'tool-result') {
-          const out = part.output as { status?: string; code?: string } | undefined;
-          if (out?.status === 'error' && out?.code === 'DB_ERROR') dbErrorOccurred = true;
+          const out = part.output as Record<string, unknown> | undefined;
+          if (out?.status === 'error' && out?.code === 'DB_ERROR') {
+            dbErrorOccurred = true;
+          } else if (out) {
+            toolResults.push({ toolName: part.toolName, data: out });
+          }
           console.log(`[tool-result] ${part.toolName}`, JSON.stringify(part.output, null, 2));
         }
 
@@ -171,6 +186,36 @@ export class ChatService {
 
     if (dbErrorOccurred || !finalText.trim()) {
       finalText = 'Unable to retrieve data right now. Please try again.';
+    }
+
+    // ─── Validator step ──────────────────────────────────────────────────────
+    if (!dbErrorOccurred && toolResults.length > 0 && finalText.trim()) {
+      try {
+        const validation = await this.responseValidator.validate(
+          toolResults,
+          finalText,
+          userMessage
+        );
+
+        if (!validation.isValid && validation.correctedResponse) {
+          console.log('[Validator] Issues found:', validation.issues);
+          finalText = validation.correctedResponse;
+
+          this.chatGateway.emitMessage(chatId, {
+            id: messageId,
+            chatId,
+            role: MessageRole.assistant,
+            content: finalText,
+            isComplete: false,
+            createdAt,
+            updatedAt: new Date(),
+          });
+        } else {
+          console.log('[Validator] Response is valid.');
+        }
+      } catch (validationError) {
+        console.error('[ChatService] Validator error (passing through original):', validationError);
+      }
     }
 
     if (!(await this.chatExists(chatId))) return;

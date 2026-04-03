@@ -4,7 +4,16 @@ import { PrismaService } from '@time-tracking-app/database';
 const FULL_TIME_NORM = 160;
 const PART_TIME_NORM = 80;
 
-export type WorkloadEntry = {
+export interface ProjectHours {
+  projectId: string;
+  projectName: string;
+  projectDomain: string | null;
+  hours: number;
+  billingType: string;
+  pm: string | null;
+}
+
+export interface WorkloadEntry {
   billableHours: number;
   nonBillableHours: number;
   ptoHours: number;
@@ -16,15 +25,18 @@ export type WorkloadEntry = {
   billablePct: number;
   nonBillablePct: number;
   untrackedPct: number;
-  perProject: Array<{
-    projectId: string;
-    projectName: string;
-    projectDomain: string | null;
-    hours: number;
-    billingType: string;
-    pm: string | null;
-  }>;
-};
+  perProject: ProjectHours[];
+}
+
+type ProjectAccumulator = Record<string, Record<string, Omit<ProjectHours, 'projectId'>>>;
+
+interface LoadSummary {
+  userId: string;
+  totalHours: number;
+  ptoHours: number;
+  norm: number;
+  loadPct: number;
+}
 
 @Injectable()
 export class WorkloadAggregator {
@@ -32,52 +44,134 @@ export class WorkloadAggregator {
 
   async compute(
     userIds: string[],
-    workFormatMap: Record<string, string>
+    workFormatMap: Record<string, string>,
+    year?: number,
+    month?: number
   ): Promise<Record<string, WorkloadEntry>> {
     const now = new Date();
-    const y = now.getUTCFullYear();
-    const m = now.getUTCMonth() + 1;
-    const monthStart = new Date(Date.UTC(y, m - 1, 1));
-    const nextMonthStart = new Date(Date.UTC(y, m, 1));
-    return this.computeForPeriod(userIds, workFormatMap, monthStart, nextMonthStart);
+    const y = year ?? now.getUTCFullYear();
+    const m = month ?? now.getUTCMonth() + 1;
+
+    return this.computeForPeriod(
+      userIds,
+      workFormatMap,
+      new Date(Date.UTC(y, m - 1, 1)),
+      new Date(Date.UTC(y, m, 1))
+    );
+  }
+
+  async preFilterByLoad(
+    userIds: string[],
+    workFormatMap: Record<string, string>,
+    periodStart: Date,
+    periodEnd: Date,
+    filter: 'available' | 'overloaded'
+  ): Promise<string[]> {
+    if (userIds.length === 0) return [];
+
+    const summaries = await this.fetchLoadSummaries(userIds, workFormatMap, periodStart, periodEnd);
+
+    return summaries
+      .filter(s => (filter === 'available' ? s.loadPct < 100 : s.loadPct > 100))
+      .map(s => s.userId);
+  }
+
+  private async fetchLoadSummaries(
+    userIds: string[],
+    workFormatMap: Record<string, string>,
+    periodStart: Date,
+    periodEnd: Date
+  ): Promise<LoadSummary[]> {
+    const [timeframeSums, ptoSums] = await Promise.all([
+      this.prisma.timeFrame.groupBy({
+        by: ['userId'],
+        where: {
+          userId: { in: userIds },
+          date: { gte: periodStart, lt: periodEnd },
+        },
+        _sum: { hours: true },
+      }),
+      this.prisma.ptoEntry.groupBy({
+        by: ['userId'],
+        where: {
+          userId: { in: userIds },
+          date: { gte: periodStart, lt: periodEnd },
+        },
+        _sum: { hours: true },
+      }),
+    ]);
+
+    const tfMap = new Map(timeframeSums.map(r => [r.userId, Number(r._sum.hours ?? 0)]));
+    const ptoMap = new Map(ptoSums.map(r => [r.userId, Number(r._sum.hours ?? 0)]));
+
+    return userIds.map(uid => {
+      const totalHours = tfMap.get(uid) ?? 0;
+      const ptoHours = ptoMap.get(uid) ?? 0;
+      const norm = workFormatMap[uid] === 'PART_TIME' ? PART_TIME_NORM : FULL_TIME_NORM;
+      const loadPct = Math.round(((totalHours + ptoHours) / norm) * 100);
+
+      return { userId: uid, totalHours, ptoHours, norm, loadPct };
+    });
   }
 
   async computeForPeriod(
     userIds: string[],
     workFormatMap: Record<string, string>,
-    monthStart: Date,
-    nextMonthStart: Date
+    periodStart: Date,
+    periodEnd: Date
   ): Promise<Record<string, WorkloadEntry>> {
     if (userIds.length === 0) return {};
 
     const [timeFrames, ptoEntries] = await Promise.all([
-      this.prisma.timeFrame.findMany({
-        where: {
-          userId: { in: userIds },
-          date: { gte: monthStart, lt: nextMonthStart },
-        },
-        include: {
-          project: {
-            select: {
-              id: true,
-              name: true,
-              billingType: true,
-              domain: true,
-              projectManager: { select: { realName: true } },
-            },
-          },
-        },
-      }),
-      this.prisma.ptoEntry.findMany({
-        where: {
-          userId: { in: userIds },
-          date: { gte: monthStart, lt: nextMonthStart },
-        },
-        select: { userId: true, hours: true },
-      }),
+      this.fetchTimeFrames(userIds, periodStart, periodEnd),
+      this.fetchPtoEntries(userIds, periodStart, periodEnd),
     ]);
 
+    const result = this.initEntries(userIds, workFormatMap);
+
+    this.applyPto(result, ptoEntries);
+    const projectAccum = this.applyTimeFrames(result, timeFrames);
+    this.computeDerivedFields(result, userIds, projectAccum);
+
+    return result;
+  }
+
+  private fetchTimeFrames(userIds: string[], start: Date, end: Date) {
+    return this.prisma.timeFrame.findMany({
+      where: {
+        userId: { in: userIds },
+        date: { gte: start, lt: end },
+      },
+      include: {
+        project: {
+          select: {
+            id: true,
+            name: true,
+            billingType: true,
+            domain: true,
+            projectManager: { select: { realName: true } },
+          },
+        },
+      },
+    });
+  }
+
+  private fetchPtoEntries(userIds: string[], start: Date, end: Date) {
+    return this.prisma.ptoEntry.findMany({
+      where: {
+        userId: { in: userIds },
+        date: { gte: start, lt: end },
+      },
+      select: { userId: true, hours: true },
+    });
+  }
+
+  private initEntries(
+    userIds: string[],
+    workFormatMap: Record<string, string>
+  ): Record<string, WorkloadEntry> {
     const result: Record<string, WorkloadEntry> = {};
+
     for (const uid of userIds) {
       result[uid] = {
         billableHours: 0,
@@ -94,69 +188,74 @@ export class WorkloadAggregator {
         perProject: [],
       };
     }
+    return result;
+  }
 
+  private applyPto(
+    result: Record<string, WorkloadEntry>,
+    ptoEntries: Array<{ userId: string; hours: unknown }>
+  ): void {
     for (const pto of ptoEntries) {
-      if (result[pto.userId]) result[pto.userId].ptoHours += Number(pto.hours);
+      if (result[pto.userId]) {
+        result[pto.userId].ptoHours += Number(pto.hours);
+      }
     }
+  }
 
-    const projectAccum: Record<
-      string,
-      Record<
-        string,
-        {
-          hours: number;
-          name: string;
-          domain: string | null;
-          billingType: string;
-          pm: string | null;
-        }
-      >
-    > = {};
+  private applyTimeFrames(
+    result: Record<string, WorkloadEntry>,
+    timeFrames: Awaited<ReturnType<typeof this.fetchTimeFrames>>
+  ): ProjectAccumulator {
+    const accum: ProjectAccumulator = {};
 
     for (const tf of timeFrames) {
-      const uid = tf.userId;
-      if (!result[uid]) continue;
+      const entry = result[tf.userId];
+      if (!entry) continue;
 
       const hours = Number(tf.hours);
       const billing = tf.project.billingType;
 
-      if (billing === 'BILLABLE') result[uid].billableHours += hours;
-      else result[uid].nonBillableHours += hours;
-
-      result[uid].totalLogged += hours;
-
-      if (!projectAccum[uid]) projectAccum[uid] = {};
-      if (!projectAccum[uid][tf.projectId]) {
-        projectAccum[uid][tf.projectId] = {
-          hours: 0,
-          name: tf.project.name,
-          domain: tf.project.domain ?? null,
-          billingType: billing,
-          pm: tf.project.projectManager?.realName ?? null,
-        };
+      if (billing === 'BILLABLE') {
+        entry.billableHours += hours;
+      } else {
+        entry.nonBillableHours += hours;
       }
-      projectAccum[uid][tf.projectId].hours += hours;
-    }
+      entry.totalLogged += hours;
 
+      accum[tf.userId] ??= {};
+      accum[tf.userId][tf.projectId] ??= {
+        projectName: tf.project.name,
+        projectDomain: tf.project.domain ?? null,
+        hours: 0,
+        billingType: billing,
+        pm: tf.project.projectManager?.realName ?? null,
+      };
+      accum[tf.userId][tf.projectId].hours += hours;
+    }
+    return accum;
+  }
+
+  private computeDerivedFields(
+    result: Record<string, WorkloadEntry>,
+    userIds: string[],
+    projectAccum: ProjectAccumulator
+  ): void {
     for (const uid of userIds) {
       const e = result[uid];
+      const totalEngaged = e.totalLogged + e.ptoHours;
       const ptoPct = Math.round((e.ptoHours / e.norm) * 100);
-      e.loadPct = Math.round(((e.totalLogged + e.ptoHours) / e.norm) * 100);
-      e.overtimeHours = Math.max(0, e.totalLogged - e.norm);
-      e.untrackedHours = Math.max(0, e.norm - e.totalLogged);
+
+      e.loadPct = Math.round((totalEngaged / e.norm) * 100);
+      e.overtimeHours = Math.max(0, totalEngaged - e.norm);
+      e.untrackedHours = Math.max(0, e.norm - totalEngaged);
       e.billablePct = Math.round((e.billableHours / e.norm) * 100);
       e.nonBillablePct = Math.round((e.nonBillableHours / e.norm) * 100);
       e.untrackedPct = Math.max(0, 100 - e.billablePct - e.nonBillablePct - ptoPct);
+
       e.perProject = Object.entries(projectAccum[uid] ?? {}).map(([projectId, p]) => ({
         projectId,
-        projectName: p.name,
-        projectDomain: p.domain,
-        hours: p.hours,
-        billingType: p.billingType,
-        pm: p.pm,
+        ...p,
       }));
     }
-
-    return result;
   }
 }

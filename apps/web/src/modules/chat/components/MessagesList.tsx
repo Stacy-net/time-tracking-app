@@ -28,6 +28,7 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
   const sendMessage = useSendMessageSelector();
   const createChat = useCreateChat();
   const { data } = useGetChatMessages(currentChat);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const lastUserMessage = [...messages].reverse().find(m => m.role === MessageRole.USER);
@@ -43,8 +44,15 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
     }
   }, [currentChat, setMessages]);
 
+  // Auto-scroll to bottom on new messages, but only if user is near the bottom
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 150;
+    if (isNearBottom) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages]);
 
   useEffect(() => {
@@ -94,7 +102,7 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
   }
 
   return (
-    <div className="h-full overflow-y-auto flex flex-col gap-4 p-4">
+    <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto flex flex-col gap-4 p-4">
       {messages.map(message => (
         <div
           key={message.id}
