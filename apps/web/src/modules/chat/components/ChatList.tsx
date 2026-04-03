@@ -32,8 +32,8 @@ export const ChatList = ({ onSelect }: ChatListProps) => {
   };
 
   return (
-    <aside className="min-w-[200px] max-w-[280px] border rounded-md p-4 flex flex-col gap-3 bg-white h-full">
-      <div className="flex items-center justify-between">
+    <aside className="min-w-[200px] max-w-[280px] border p-4 flex flex-col gap-3 bg-white h-full">
+      <div className="flex items-center justify-between ">
         <h2 className="font-semibold">Chats</h2>
         <Button
           className="cursor-pointer"

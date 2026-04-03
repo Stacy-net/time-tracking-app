@@ -677,6 +677,7 @@ export function buildChatTools(
         topN: rawTopN,
       }) => {
         try {
+          // ── 0. Sanitize inputs ─────────────────────────────────────
           let skills = (rawSkills ?? []).filter(s => s.trim().length > 0);
           let resolvedDomain = rawDomain?.trim() || null;
           let resolvedProjectName = rawProjectName?.trim() || null;
@@ -684,11 +685,13 @@ export function buildChatTools(
           const prioritizeAvailability = rawPrioritize === true;
           const topN = rawTopN && rawTopN > 1 ? rawTopN : undefined;
 
+          // Strip technologyType when domain/project/skills are present
           const technologyType =
             (resolvedDomain || resolvedProjectName || skills.length > 0) && !technology
               ? undefined
               : rawTechType || undefined;
 
+          // ── 1. Resolve skills & domain from project name ───────────
           if (resolvedProjectName && skills.length === 0) {
             const project = await prisma.project.findFirst({
               where: {
@@ -734,15 +737,18 @@ export function buildChatTools(
             }
           }
 
+          // ── 2. Determine weights ──────────────────────────────────
           const { weights, explanation: weightsExplanation } = scoring.determineWeights({
             hasProject: !!resolvedProjectName,
             hasDomain: !!resolvedDomain,
             prioritizeAvailability,
           });
 
+          // ── 3. Resolve tech filters ───────────────────────────────
           const { tech, techType } = parseTechnologyInput(technology);
           const effectiveTechType = technologyType || techType || undefined;
 
+          // ── 4. Extract skills from domain projects if needed ──────
           if (resolvedDomain && skills.length === 0 && !tech && !effectiveTechType) {
             const domainProjects = await prisma.project.findMany({
               where: { domain: { equals: resolvedDomain, mode: 'insensitive' } },
@@ -779,6 +785,7 @@ export function buildChatTools(
             }
           }
 
+          // ── 5. Find candidate employees ───────────────────────────
           const employees = await prisma.user.findMany({
             where: {
               status: 'ACTIVE',
@@ -817,6 +824,7 @@ export function buildChatTools(
           });
 
           if (employees.length === 0) {
+            // Fallback: broaden search without tech filters, score all employees
             const fallbackEmployees = await prisma.user.findMany({
               where: { status: 'ACTIVE' },
               select: {
@@ -929,12 +937,14 @@ export function buildChatTools(
             };
           }
 
+          // ── 6. Compute workload ───────────────────────────────────
           const workFormatMap = Object.fromEntries(employees.map(e => [e.id, e.workFormat]));
           const workloadMap = await aggregator.compute(
             employees.map(e => e.id),
             workFormatMap
           );
 
+          // ── 7. Build scoring input ────────────────────────────────
           const employeeData = employees.map(emp => {
             const wl = workloadMap[emp.id];
             const hasWorkloadData = wl !== undefined && (wl.totalLogged > 0 || wl.ptoHours > 0);
@@ -974,6 +984,7 @@ export function buildChatTools(
             };
           });
 
+          // ── 8. Score & rank ───────────────────────────────────────
           let candidates = scoring.scoreEmployees(
             employeeData,
             {
@@ -993,6 +1004,11 @@ export function buildChatTools(
             workFormat: c.workFormat,
             totalScore: c.totalScore,
             criteria: c.criteria,
+            skills: c.skills,
+            matchedSkills: c.matchedSkills,
+            missingSkills: c.missingSkills,
+            loadPct: c.loadPct,
+            activeProjects: c.activeProjects,
           }));
 
           const allZeroSkills =

@@ -8,6 +8,8 @@ export interface ScoringWeights {
 export interface CriterionScore {
   score: number;
   explanation: string;
+  matched?: string[];
+  missing?: string[];
 }
 
 export interface CandidateScoring {
@@ -22,6 +24,11 @@ export interface CandidateScoring {
     riskLevel: CriterionScore;
   };
   weightsUsed?: ScoringWeights;
+  skills?: string[];
+  matchedSkills?: string[];
+  missingSkills?: string[];
+  loadPct?: number;
+  activeProjects?: Array<{ name: string; domain?: string | null }>;
 }
 
 export interface ScoringResult {

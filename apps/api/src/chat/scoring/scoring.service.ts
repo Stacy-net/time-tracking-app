@@ -88,6 +88,11 @@ export class ScoringService {
       totalScore,
       criteria: { skillsMatch, availability, domainExperience, riskLevel },
       weightsUsed: weights,
+      skills: emp.skills,
+      matchedSkills: skillsMatch.matched ?? [],
+      missingSkills: skillsMatch.missing ?? [],
+      loadPct: emp.employedTime.loadPct,
+      activeProjects: emp.activeProjects.map(p => ({ name: p.name, domain: p.domain })),
     };
   }
 
@@ -102,7 +107,6 @@ export class ScoringService {
 
     for (const req of requiredSkills) {
       const reqLower = req.toLowerCase().trim();
-
       const found = normalized.some(s => s === reqLower);
       (found ? matched : missing).push(req);
     }
@@ -113,7 +117,7 @@ export class ScoringService {
     if (matched.length > 0) explanation += ` Has: ${matched.join(', ')}.`;
     if (missing.length > 0) explanation += ` Missing: ${missing.join(', ')}.`;
 
-    return { score, explanation };
+    return { score, explanation, matched, missing };
   }
 
   private calcAvailability(emp: ScoringEmployeeData): CriterionScore {

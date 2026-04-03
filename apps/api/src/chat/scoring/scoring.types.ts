@@ -1,5 +1,3 @@
-// ─── Weights ─────────────────────────────────────────────────────────────────
-
 export interface ScoringWeights {
   skillsMatch: number;
   availability: number;
@@ -17,6 +15,8 @@ export const DEFAULT_SCORING_WEIGHTS: ScoringWeights = {
 export interface CriterionScore {
   score: number; // 0–100
   explanation: string;
+  matched?: string[];
+  missing?: string[];
 }
 
 export interface CandidateScoring {
@@ -31,6 +31,11 @@ export interface CandidateScoring {
     riskLevel: CriterionScore;
   };
   weightsUsed: ScoringWeights;
+  skills?: string[];
+  matchedSkills?: string[];
+  missingSkills?: string[];
+  loadPct?: number;
+  activeProjects?: Array<{ name: string; domain?: string | null }>;
 }
 
 export interface ScoringResult {
