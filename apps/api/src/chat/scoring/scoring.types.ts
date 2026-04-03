@@ -1,3 +1,5 @@
+// ─── Weights ─────────────────────────────────────────────────────────────────
+
 export interface ScoringWeights {
   skillsMatch: number;
   availability: number;
@@ -47,6 +49,7 @@ export interface ScoringEmployeeData {
   position: string | null;
   workFormat: string;
   skills: string[];
+  hasWorkloadData: boolean;
   activeProjects: Array<{
     name: string;
     domain?: string | null;

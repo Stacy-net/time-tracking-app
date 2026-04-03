@@ -12,10 +12,6 @@ const FULL_TIME_NORM = 160;
 
 @Injectable()
 export class ScoringService {
-  /**
-   * Determine weights based on query context.
-   * If no specific project/domain → domainExperience weight redistributed.
-   */
   determineWeights(options: WeightOptions): {
     weights: ScoringWeights;
     explanation: string;
@@ -58,10 +54,6 @@ export class ScoringService {
     };
   }
 
-  /**
-   * Score a list of employees against the given requirements.
-   * Returns sorted descending by totalScore.
-   */
   scoreEmployees(
     employees: ScoringEmployeeData[],
     requirements: ScoringRequirements,
@@ -104,15 +96,14 @@ export class ScoringService {
       return { score: 100, explanation: 'No specific skills required.' };
     }
 
-    const normalized = employeeSkills.map(s => s.toLowerCase());
+    const normalized = employeeSkills.map(s => s.toLowerCase().trim());
     const matched: string[] = [];
     const missing: string[] = [];
 
     for (const req of requiredSkills) {
-      const reqLower = req.toLowerCase();
-      const found = normalized.some(
-        s => s === reqLower || s.includes(reqLower) || reqLower.includes(s)
-      );
+      const reqLower = req.toLowerCase().trim();
+
+      const found = normalized.some(s => s === reqLower);
       (found ? matched : missing).push(req);
     }
 
@@ -126,6 +117,10 @@ export class ScoringService {
   }
 
   private calcAvailability(emp: ScoringEmployeeData): CriterionScore {
+    if (!emp.hasWorkloadData) {
+      return { score: 50, explanation: 'Insufficient data — no time entries recorded this month.' };
+    }
+
     const { loadPct, norm, totalLogged, ptoHours } = emp.employedTime;
     const isPartTime = emp.workFormat === 'PART_TIME';
 
@@ -134,7 +129,6 @@ export class ScoringService {
 
     let score: number;
     if (isPartTime) {
-      // Part-time: score reflects absolute free hours relative to full-time norm
       score = Math.round(Math.min(100, (freeHours / FULL_TIME_NORM) * 100));
     } else {
       score = Math.round(rawAvailability);
@@ -178,6 +172,10 @@ export class ScoringService {
   }
 
   private calcRiskLevel(emp: ScoringEmployeeData): CriterionScore {
+    if (!emp.hasWorkloadData) {
+      return { score: 50, explanation: 'Insufficient data — no time entries recorded this month.' };
+    }
+
     const { loadPct, overtimeHours, ptoHours, untrackedPct } = emp.employedTime;
     const isPartTime = emp.workFormat === 'PART_TIME';
 

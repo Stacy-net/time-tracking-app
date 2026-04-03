@@ -677,7 +677,6 @@ export function buildChatTools(
         topN: rawTopN,
       }) => {
         try {
-          // ── 0. Sanitize inputs ─────────────────────────────────────
           let skills = (rawSkills ?? []).filter(s => s.trim().length > 0);
           let resolvedDomain = rawDomain?.trim() || null;
           let resolvedProjectName = rawProjectName?.trim() || null;
@@ -685,13 +684,11 @@ export function buildChatTools(
           const prioritizeAvailability = rawPrioritize === true;
           const topN = rawTopN && rawTopN > 1 ? rawTopN : undefined;
 
-          // Strip technologyType when domain/project/skills are present
           const technologyType =
             (resolvedDomain || resolvedProjectName || skills.length > 0) && !technology
               ? undefined
               : rawTechType || undefined;
 
-          // ── 1. Resolve skills & domain from project name ───────────
           if (resolvedProjectName && skills.length === 0) {
             const project = await prisma.project.findFirst({
               where: {
@@ -737,18 +734,15 @@ export function buildChatTools(
             }
           }
 
-          // ── 2. Determine weights ──────────────────────────────────
           const { weights, explanation: weightsExplanation } = scoring.determineWeights({
             hasProject: !!resolvedProjectName,
             hasDomain: !!resolvedDomain,
             prioritizeAvailability,
           });
 
-          // ── 3. Resolve tech filters ───────────────────────────────
           const { tech, techType } = parseTechnologyInput(technology);
           const effectiveTechType = technologyType || techType || undefined;
 
-          // ── 4. Extract skills from domain projects if needed ──────
           if (resolvedDomain && skills.length === 0 && !tech && !effectiveTechType) {
             const domainProjects = await prisma.project.findMany({
               where: { domain: { equals: resolvedDomain, mode: 'insensitive' } },
@@ -785,7 +779,6 @@ export function buildChatTools(
             }
           }
 
-          // ── 5. Find candidate employees ───────────────────────────
           const employees = await prisma.user.findMany({
             where: {
               status: 'ACTIVE',
@@ -824,34 +817,134 @@ export function buildChatTools(
           });
 
           if (employees.length === 0) {
+            const fallbackEmployees = await prisma.user.findMany({
+              where: { status: 'ACTIVE' },
+              select: {
+                ...employeeBaseSelect,
+                technologies: {
+                  select: { rating: true, technology: { select: { name: true, type: true } } },
+                  orderBy: { rating: 'desc' },
+                  take: 10,
+                },
+                projects: {
+                  select: {
+                    status: true,
+                    position: true,
+                    project: {
+                      select: {
+                        id: true,
+                        name: true,
+                        domain: true,
+                        status: true,
+                        projectManager: { select: { realName: true } },
+                      },
+                    },
+                  },
+                },
+              },
+            });
+
+            if (fallbackEmployees.length === 0) {
+              return {
+                scoring: {
+                  query: `Score candidates${resolvedProjectName ? ` for ${resolvedProjectName}` : ''}`,
+                  weightsUsed: weights,
+                  weightsExplanation,
+                  candidates: [],
+                  noCandidatesMessage: 'No active employees found in the system.',
+                } satisfies ScoringResult,
+              };
+            }
+
+            const fbWorkFormatMap = Object.fromEntries(
+              fallbackEmployees.map(e => [e.id, e.workFormat])
+            );
+            const fbWorkloadMap = await aggregator.compute(
+              fallbackEmployees.map(e => e.id),
+              fbWorkFormatMap
+            );
+
+            const fbData = fallbackEmployees.map(emp => {
+              const wl = fbWorkloadMap[emp.id];
+              const hasWorkloadData = wl !== undefined && (wl.totalLogged > 0 || wl.ptoHours > 0);
+              return {
+                id: emp.id,
+                name: employeeName(emp),
+                position: emp.position,
+                workFormat: emp.workFormat,
+                skills: emp.technologies.map(t => t.technology.name),
+                hasWorkloadData,
+                activeProjects: emp.projects
+                  .filter(p => p.status === 'ACTIVE')
+                  .map(p => ({
+                    name: p.project.name,
+                    domain: p.project.domain ?? null,
+                    position: p.position,
+                    pm: p.project.projectManager?.realName ?? null,
+                  })),
+                pastProjects: emp.projects
+                  .filter(p => p.status !== 'ACTIVE')
+                  .map(p => ({ name: p.project.name, domain: p.project.domain ?? null })),
+                employedTime: {
+                  loadPct: wl?.loadPct ?? 0,
+                  totalLogged: wl?.totalLogged ?? 0,
+                  norm: wl?.norm ?? FULL_TIME_NORM,
+                  overtimeHours: wl?.overtimeHours ?? 0,
+                  ptoHours: wl?.ptoHours ?? 0,
+                  untrackedHours: wl?.untrackedHours ?? 0,
+                  billableHours: wl?.billableHours ?? 0,
+                  nonBillableHours: wl?.nonBillableHours ?? 0,
+                  untrackedPct: wl?.untrackedPct ?? 0,
+                },
+                perProject: wl?.perProject ?? [],
+              };
+            });
+
+            let fbCandidates = scoring.scoreEmployees(
+              fbData,
+              { requiredSkills: skills, domain: resolvedDomain, projectName: resolvedProjectName },
+              weights
+            );
+            fbCandidates = fbCandidates.slice(0, 10);
+
+            const queryDesc = [
+              resolvedProjectName ? `for project "${resolvedProjectName}"` : '',
+              resolvedDomain ? `in ${resolvedDomain} domain` : '',
+              skills.length > 0 ? `requiring ${skills.join(', ')}` : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+
             return {
               scoring: {
-                query: `Score candidates${resolvedProjectName ? ` for ${resolvedProjectName}` : ''}`,
+                query: `Score candidates ${queryDesc}`.trim(),
                 weightsUsed: weights,
                 weightsExplanation,
-                candidates: [],
+                candidates: fbCandidates,
+                totalEvaluated: fbData.length,
                 noCandidatesMessage:
-                  'No employees found matching the filter criteria. Try broadening your search.',
+                  `No employees matched the technology filter. ` +
+                  `Showing ${fbCandidates.length} closest alternatives from all employees.`,
               } satisfies ScoringResult,
             };
           }
 
-          // ── 6. Compute workload ───────────────────────────────────
           const workFormatMap = Object.fromEntries(employees.map(e => [e.id, e.workFormat]));
           const workloadMap = await aggregator.compute(
             employees.map(e => e.id),
             workFormatMap
           );
 
-          // ── 7. Build scoring input ────────────────────────────────
           const employeeData = employees.map(emp => {
             const wl = workloadMap[emp.id];
+            const hasWorkloadData = wl !== undefined && (wl.totalLogged > 0 || wl.ptoHours > 0);
             return {
               id: emp.id,
               name: employeeName(emp),
               position: emp.position,
               workFormat: emp.workFormat,
               skills: emp.technologies.map(t => t.technology.name),
+              hasWorkloadData,
               activeProjects: emp.projects
                 .filter(p => p.status === 'ACTIVE')
                 .map(p => ({
@@ -881,7 +974,6 @@ export function buildChatTools(
             };
           });
 
-          // ── 8. Score & rank ───────────────────────────────────────
           let candidates = scoring.scoreEmployees(
             employeeData,
             {
@@ -894,6 +986,14 @@ export function buildChatTools(
 
           const limit = topN && topN > 1 ? topN : 10;
           candidates = candidates.slice(0, limit);
+
+          const lightCandidates = candidates.map(c => ({
+            name: c.name,
+            position: c.position,
+            workFormat: c.workFormat,
+            totalScore: c.totalScore,
+            criteria: c.criteria,
+          }));
 
           const allZeroSkills =
             skills.length > 0 && candidates.every(c => c.criteria.skillsMatch.score === 0);
@@ -911,14 +1011,14 @@ export function buildChatTools(
               query: `Score candidates ${queryDesc}`.trim(),
               weightsUsed: weights,
               weightsExplanation,
-              candidates,
+              candidates: lightCandidates,
               totalEvaluated: employeeData.length,
               ...(allZeroSkills && {
                 noCandidatesMessage:
                   `No employees have the required skills (${skills.join(', ')}). ` +
                   `Showing ${candidates.length} closest alternatives ranked by availability and risk.`,
               }),
-            } satisfies ScoringResult,
+            },
           };
         } catch (error) {
           console.error('[scoreCandidates] error:', error);

@@ -21,7 +21,7 @@ export interface CandidateScoring {
     domainExperience: CriterionScore;
     riskLevel: CriterionScore;
   };
-  weightsUsed: ScoringWeights;
+  weightsUsed?: ScoringWeights;
 }
 
 export interface ScoringResult {
@@ -31,4 +31,5 @@ export interface ScoringResult {
   candidates: CandidateScoring[];
   totalEvaluated?: number;
   noCandidatesMessage?: string;
+  suggestions?: Array<{ name: string; skills: string[]; totalScore: number }>;
 }
