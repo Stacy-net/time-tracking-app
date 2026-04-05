@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "TimeFrame" ALTER COLUMN "hours" SET DATA TYPE DECIMAL(6,2);
+
+-- AlterTable
+ALTER TABLE "pto_entry" ALTER COLUMN "hours" SET DATA TYPE DECIMAL(6,2);
