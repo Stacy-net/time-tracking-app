@@ -1,7 +1,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 import { PrismaService, UserWorkFormat } from '@time-tracking-app/database';
-import { WorkloadAggregator } from '../workload.aggregator';
+import { WorkloadAggregator } from '../../workload/workload.aggregator';
 import { ScoringService } from '../scoring/scoring.service';
 import { ScoringResult } from '../scoring/scoring.types';
 import {

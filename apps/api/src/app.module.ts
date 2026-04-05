@@ -9,6 +9,7 @@ import { ChatModule } from './chat/chat.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TasksModule } from './tasks/tasks.module';
 import { TimeframeModule } from './timeframe/timeframe.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { TimeframeModule } from './timeframe/timeframe.module';
     ChatModule,
     TasksModule,
     TimeframeModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],
