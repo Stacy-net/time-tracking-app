@@ -36,7 +36,6 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userScrolledUpRef = useRef(false);
 
-  // Detect if user scrolled up manually
   const handleScroll = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -67,7 +66,6 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
     }
   }, [currentChat, setMessages]);
 
-  // Auto-scroll only during streaming, not when browsing history
   useEffect(() => {
     const isStreaming = messages.some(m => m.isStreaming);
     if (isStreaming) {
@@ -162,7 +160,6 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
                   <ChatMarkdown content={cleanContent} />
                 )}
 
-                {/* Scoring Cards or Skeleton */}
                 {scoring && <ScoringCards scoring={scoring} />}
                 {!scoring && message.isStreaming && message.content.length > 100 && (
                   <ScoringCardsSkeleton />
