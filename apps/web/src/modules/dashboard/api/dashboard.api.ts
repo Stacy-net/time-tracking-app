@@ -1,6 +1,9 @@
 import { api } from '@/shared/api/axios';
-import type { DashboardResponse } from '../types/dashboard';
+import type { ManagerDashboardResponse, EmployeeDashboardResponse } from '../types/dashboard';
 
 export const dashboardApi = {
-  getManagerDashboard: () => api.get<DashboardResponse>('/dashboard/manager').then(res => res.data),
+  getManagerDashboard: () =>
+    api.get<ManagerDashboardResponse>('/dashboard/manager').then(res => res.data),
+  getEmployeeDashboard: () =>
+    api.get<EmployeeDashboardResponse>('/dashboard/employee').then(res => res.data),
 };

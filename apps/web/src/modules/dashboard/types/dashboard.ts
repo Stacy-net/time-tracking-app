@@ -1,4 +1,4 @@
-export interface DashboardResponse {
+export interface ManagerDashboardResponse {
   quickStats: QuickStats;
   teamOverview: TeamOverview;
   alerts: Alert[];
@@ -42,4 +42,43 @@ export interface ProjectHealth {
   totalHoursThisMonth: number;
   billingType: string;
   pm: string | null;
+}
+
+// ─── Employee dashboard ──────────────────────────────────────────────────────
+
+export interface EmployeeDashboardResponse {
+  workload: EmployeeWorkload | null;
+  projects: EmployeeProject[];
+  recentDays: RecentDay[];
+}
+
+export interface EmployeeWorkload {
+  loadPct: number;
+  totalLogged: number;
+  norm: number;
+  billableHours: number;
+  nonBillableHours: number;
+  ptoHours: number;
+  overtimeHours: number;
+  untrackedHours: number;
+  billablePct: number;
+  nonBillablePct: number;
+  untrackedPct: number;
+  workFormat: string;
+}
+
+export interface EmployeeProject {
+  id: string;
+  name: string;
+  domain: string | null;
+  billingType: string;
+  status: string;
+  position: string;
+  hoursThisMonth: number;
+}
+
+export interface RecentDay {
+  date: string;
+  hours: number;
+  isWeekend: boolean;
 }
