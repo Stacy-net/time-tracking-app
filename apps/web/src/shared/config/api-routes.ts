@@ -14,4 +14,7 @@ export const API_ROUTES = {
     BY_ID: (id: string) => `/timeframes/${id}`,
     MANAGER_ANALYTICS: '/timeframes/manager/analytics',
   },
+  DASHBOARD: {
+    MANAGER: '/dashboard/manager',
+  },
 } as const;

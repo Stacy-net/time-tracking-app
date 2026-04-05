@@ -39,8 +39,13 @@ const Sidebar = ({ onClose }: SidebarProps) => {
   if (user?.role === 'MANAGER') {
     navItems.push({
       label: 'Manager Dashboard',
-      to: ROUTES.MANAGER.TIME_TRACKING,
+      to: ROUTES.MANAGER.DASHBOARD,
       icon: <LayoutDashboard className="w-4 h-4" />,
+    });
+    navItems.push({
+      label: 'Time Tracking',
+      to: ROUTES.MANAGER.TIME_TRACKING,
+      icon: <ClockCheck className="w-4 h-4" />,
     });
     navItems.push({
       label: 'AI Assistant',
