@@ -231,6 +231,20 @@ export class ChatService {
       }
     }
 
+    if (!dbErrorOccurred && finalText.trim()) {
+      // Ensure blank line before each employee card, project card, and section
+      finalText = finalText.replace(/(?<!\n)\n(👤)/g, '\n\n👤');
+      finalText = finalText.replace(/(?<!\n)\n(🗂)/g, '\n\n🗂');
+      finalText = finalText.replace(/(?<!\n)\n(⚠️ \*\*Warnings)/g, '\n\n⚠️ **Warnings');
+      finalText = finalText.replace(/(?<!\n)\n(> 👥)/g, '\n\n> 👥');
+      finalText = finalText.replace(/(?<!\n)\n(> 🗂)/g, '\n\n> 🗂');
+      finalText = finalText.replace(/(?<!\n)\n(> 🏆)/g, '\n\n> 🏆');
+      finalText = finalText.replace(/(?<!\n)\n(✅ \*\*Self)/g, '\n\n✅ **Self');
+      // Ensure blank line after load/status lines before next card
+      finalText = finalText.replace(/(📊 Load[^\n]*)\n(👤)/g, '$1\n\n👤');
+      finalText = finalText.replace(/(📌[^\n]*)\n(👤)/g, '$1\n\n👤');
+    }
+
     if (scoringData && !dbErrorOccurred) {
       try {
         const scoringJson = JSON.stringify(scoringData);

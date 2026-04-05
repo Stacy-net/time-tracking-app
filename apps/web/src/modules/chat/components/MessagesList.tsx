@@ -1,5 +1,4 @@
 import { useEffect, useRef, useCallback } from 'react';
-import Markdown from 'react-markdown';
 import { LoaderCircle, RefreshCw } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { MessageRole } from '../types/core';
@@ -8,6 +7,8 @@ import { useCreateChat } from '../hooks/useCreateChat';
 import { useGetChatMessages } from '../hooks/useGetChatMessages';
 import { parseScoring } from '../utils/parseScoring';
 import { ScoringCards } from './ScoringCards';
+import { ScoringCardsSkeleton } from './ScoringCardsSkeleton';
+import { ChatMarkdown } from '../utils/ChatMarkdown';
 import {
   useCurrentChatSelector,
   useCurrentMessagesSelector,
@@ -35,6 +36,7 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userScrolledUpRef = useRef(false);
 
+  // Detect if user scrolled up manually
   const handleScroll = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -65,6 +67,7 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
     }
   }, [currentChat, setMessages]);
 
+  // Auto-scroll only during streaming, not when browsing history
   useEffect(() => {
     const isStreaming = messages.some(m => m.isStreaming);
     if (isStreaming) {
@@ -156,14 +159,14 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
                     <RefreshCw className="size-4 text-gray-500" />
                   </div>
                 ) : (
-                  cleanContent.split('\n\n').map((block, i) => (
-                    <div key={i} className="p-2">
-                      <Markdown>{block}</Markdown>
-                    </div>
-                  ))
+                  <ChatMarkdown content={cleanContent} />
                 )}
 
+                {/* Scoring Cards or Skeleton */}
                 {scoring && <ScoringCards scoring={scoring} />}
+                {!scoring && message.isStreaming && message.content.length > 100 && (
+                  <ScoringCardsSkeleton />
+                )}
               </div>
             )}
           </div>
