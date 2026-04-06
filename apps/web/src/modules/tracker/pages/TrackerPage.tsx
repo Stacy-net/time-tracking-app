@@ -1,14 +1,5 @@
 import { useState } from 'react';
-import {
-  startOfWeek,
-  endOfWeek,
-  eachDayOfInterval,
-  addWeeks,
-  format,
-  isSameDay,
-  startOfMonth,
-  endOfMonth,
-} from 'date-fns';
+import { startOfWeek, endOfWeek, eachDayOfInterval, addWeeks, format, isSameDay } from 'date-fns';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, X } from 'lucide-react';
 import { useTimeframeEntries } from '../hooks/useTimeframeEntries';
 import { useCreateTimeframe } from '../hooks/useCreateTimeframe';
@@ -32,11 +23,6 @@ export default function WeeklyTrackerPage() {
   const weekEnd = endOfWeek(baseDate, { weekStartsOn: 1 });
   const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
   const { toast } = useToast();
-
-  const { data: monthEntries = [] } = useTimeframeEntries(
-    startOfMonth(baseDate),
-    endOfMonth(baseDate)
-  );
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -205,7 +191,6 @@ export default function WeeklyTrackerPage() {
               <Calendar
                 currentDate={baseDate}
                 selectedDate={calendarSelectedDate}
-                entries={monthEntries}
                 onDayClick={date => {
                   handleCalendarDayClick(date);
                   setCalendarOpen(false);
@@ -219,7 +204,6 @@ export default function WeeklyTrackerPage() {
           <Calendar
             currentDate={baseDate}
             selectedDate={calendarSelectedDate}
-            entries={monthEntries}
             onDayClick={handleCalendarDayClick}
           />
         </div>

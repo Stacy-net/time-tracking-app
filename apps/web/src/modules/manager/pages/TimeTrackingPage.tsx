@@ -34,20 +34,29 @@ import { useIsMobile } from '../hooks/useIsMobile';
 import { MonthSelector } from '../components/MonthSelector';
 
 export const TimeTrackingPage = () => {
+  const {
+    filters,
+    setFilters,
+    clearFilter,
+    clearWeek,
+    clearAllFilters,
+    year: urlYear,
+    month: urlMonth,
+    setMonthParams,
+  } = useFilterParams();
+
   const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const year = urlYear ?? now.getFullYear();
+  const month = urlMonth ?? now.getMonth() + 1;
 
   const handleMonthChange = (newYear: number, newMonth: number) => {
-    setYear(newYear);
-    setMonth(newMonth);
+    setMonthParams(newYear, newMonth);
   };
 
   const isMobile = useIsMobile();
 
   const { toast } = useToast();
 
-  const { filters, setFilters, clearFilter, clearWeek, clearAllFilters } = useFilterParams();
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');

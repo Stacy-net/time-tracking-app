@@ -5,9 +5,11 @@ import { openai } from '@ai-sdk/openai';
 import { streamText, generateText, stepCountIs } from 'ai';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { Chat, ChatMessage, MessageRole, PrismaService } from '@time-tracking-app/database';
-import { WorkloadAggregator } from './workload.aggregator';
+import { WorkloadAggregator } from '../workload/workload.aggregator';
 import { buildChatTools } from './tools/chat.tools';
 import { ResponseValidator } from './chat.validator';
+import { ScoringService } from './scoring/scoring.service';
+import { ScoringResult } from './scoring/scoring.types';
 
 type LlmMessage = { role: MessageRole; content: string };
 
@@ -22,6 +24,7 @@ export class ChatService {
     private readonly chatGateway: ChatGateway,
     private readonly workloadAggregator: WorkloadAggregator,
     private readonly responseValidator: ResponseValidator,
+    private readonly scoringService: ScoringService,
     @Inject('AI_SDK_SYSTEM_PROMPT') private readonly systemPrompt: string
   ) {
     this.encoder = encoding_for_model('gpt-4o');
@@ -43,7 +46,11 @@ export class ChatService {
 
     if (!messages.length) {
       const title = await this.generateChatTitle(userMessage);
-      await this.prisma.chat.update({ where: { id: chatId }, data: { title } });
+      try {
+        await this.prisma.chat.update({ where: { id: chatId }, data: { title } });
+      } catch {
+        // Chat may have been deleted between findUnique and update — safe to ignore
+      }
     }
 
     await this.prisma.chatMessage.create({
@@ -132,6 +139,7 @@ export class ChatService {
     let finalText = '';
     let dbErrorOccurred = false;
     const toolResults: Record<string, unknown>[] = [];
+    let scoringData: ScoringResult | null = null;
 
     try {
       const stream = streamText({
@@ -139,7 +147,7 @@ export class ChatService {
         messages,
         system: this.systemPrompt,
         temperature: 0.5,
-        tools: buildChatTools(this.prisma, this.workloadAggregator),
+        tools: buildChatTools(this.prisma, this.workloadAggregator, this.scoringService),
         toolChoice: 'auto',
         stopWhen: stepCountIs(6),
         maxRetries: 3,
@@ -158,6 +166,11 @@ export class ChatService {
             dbErrorOccurred = true;
           } else if (out) {
             toolResults.push({ toolName: part.toolName, data: out });
+
+            // ── Capture scoring data ─────────────────────────────────
+            if (out.scoring) {
+              scoringData = out.scoring as ScoringResult;
+            }
           }
           console.log(`[tool-result] ${part.toolName}`, JSON.stringify(part.output, null, 2));
         }
@@ -215,6 +228,29 @@ export class ChatService {
         }
       } catch (validationError) {
         console.error('[ChatService] Validator error (passing through original):', validationError);
+      }
+    }
+
+    if (!dbErrorOccurred && finalText.trim()) {
+      // Ensure blank line before each employee card, project card, and section
+      finalText = finalText.replace(/(?<!\n)\n(👤)/g, '\n\n👤');
+      finalText = finalText.replace(/(?<!\n)\n(🗂)/g, '\n\n🗂');
+      finalText = finalText.replace(/(?<!\n)\n(⚠️ \*\*Warnings)/g, '\n\n⚠️ **Warnings');
+      finalText = finalText.replace(/(?<!\n)\n(> 👥)/g, '\n\n> 👥');
+      finalText = finalText.replace(/(?<!\n)\n(> 🗂)/g, '\n\n> 🗂');
+      finalText = finalText.replace(/(?<!\n)\n(> 🏆)/g, '\n\n> 🏆');
+      finalText = finalText.replace(/(?<!\n)\n(✅ \*\*Self)/g, '\n\n✅ **Self');
+      // Ensure blank line after load/status lines before next card
+      finalText = finalText.replace(/(📊 Load[^\n]*)\n(👤)/g, '$1\n\n👤');
+      finalText = finalText.replace(/(📌[^\n]*)\n(👤)/g, '$1\n\n👤');
+    }
+
+    if (scoringData && !dbErrorOccurred) {
+      try {
+        const scoringJson = JSON.stringify(scoringData);
+        finalText += `\n\n<!-- SCORING_DATA:${scoringJson}:END_SCORING_DATA -->`;
+      } catch (err) {
+        console.error('[ChatService] Failed to serialize scoring data:', err);
       }
     }
 
