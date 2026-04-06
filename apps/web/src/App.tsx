@@ -3,7 +3,7 @@ import { Toaster } from '@components/ui/toaster';
 import { Spinner } from '@components/ui/spinner';
 import LoginPage from './modules/auth/pages/LoginPage';
 import DashboardPage from './modules/dashboard/pages/DashboardPage';
-import ManagerDashboardPage from './modules/manager/pages/ManagerDashboardPage';
+import ManagerDashboardPage from './modules/dashboard/pages/ManagerDashboardPage';
 import RequiredAuthLayout from '@/shared/layouts/RequiredAuthLayout';
 import GuestLayout from '@/shared/layouts/GuestLayout';
 import ManagerLayout from '@/shared/layouts/ManagerLayout';

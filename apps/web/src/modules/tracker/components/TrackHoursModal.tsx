@@ -140,11 +140,13 @@ function ProjectField({ control, projects, error }: ProjectFieldProps) {
               <SelectValue placeholder="Select a project" />
             </SelectTrigger>
             <SelectContent>
-              {projects.map(project => (
-                <SelectItem key={project.id} value={project.id}>
-                  {project.name}
-                </SelectItem>
-              ))}
+              {projects
+                .filter(project => project.status === 'IN_PROGRESS')
+                .map(project => (
+                  <SelectItem key={project.id} value={project.id}>
+                    {project.name}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
         )}
