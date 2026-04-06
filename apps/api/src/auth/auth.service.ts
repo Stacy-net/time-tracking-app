@@ -103,7 +103,7 @@ export class AuthService {
         data: {
           email: oauthUser.email,
           realName: oauthUser.name,
-          isActive: false,
+          isActive: true,
           status: 'INACTIVE',
           workFormat: 'FULL_TIME',
         },
