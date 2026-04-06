@@ -10,6 +10,7 @@ import {
   ClockPlus,
   X,
 } from 'lucide-react';
+import { Separator } from '@/shared/components/ui/separator';
 import { api } from '@/shared/api/axios';
 import { API_ROUTES } from '@/shared/config/api-routes';
 import { ROUTES } from '@/shared/config/routes';
@@ -30,24 +31,31 @@ const Sidebar = ({ onClose }: SidebarProps) => {
   const clear = useAuthStore(state => state.clear);
   const user = useAuthStore(state => state.user);
 
-  const navItems: NavItem[] = [
+  const mainNav: NavItem[] = [
     { label: 'Dashboard', to: ROUTES.DASHBOARD, icon: <LayoutDashboard className="w-4 h-4" /> },
     { label: 'My projects', to: ROUTES.PROJECTS, icon: <SquareChartGantt className="w-4 h-4" /> },
     { label: 'My Tracker', to: ROUTES.TRACKER, icon: <ClockPlus className="w-4 h-4" /> },
   ];
 
-  if (user?.role === 'MANAGER') {
-    navItems.push({
+  const managerNav: NavItem[] = [
+    {
       label: 'Manager Dashboard',
-      to: ROUTES.MANAGER.TIME_TRACKING,
+      to: ROUTES.MANAGER.DASHBOARD,
       icon: <LayoutDashboard className="w-4 h-4" />,
-    });
-    navItems.push({
+    },
+    {
+      label: 'Time Tracking',
+      to: ROUTES.MANAGER.TIME_TRACKING,
+      icon: <ClockCheck className="w-4 h-4" />,
+    },
+    {
       label: 'AI Assistant',
       to: ROUTES.MANAGER.AI_ASSISTANT,
       icon: <Bot className="w-4 h-4" />,
-    });
-  }
+    },
+  ];
+
+  const isManager = user?.role === 'MANAGER';
 
   const handleLogout = async () => {
     try {
@@ -59,6 +67,23 @@ const Sidebar = ({ onClose }: SidebarProps) => {
       navigate(ROUTES.LOGIN);
     }
   };
+
+  const renderNavItems = (items: NavItem[]) =>
+    items.map(item => (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        onClick={onClose}
+        className={({ isActive }) =>
+          `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+            isActive ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'
+          }`
+        }
+      >
+        {item.icon}
+        {item.label}
+      </NavLink>
+    ));
 
   return (
     <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0">
@@ -73,21 +98,19 @@ const Sidebar = ({ onClose }: SidebarProps) => {
       </div>
 
       <nav className="flex-1 p-4 flex flex-col gap-1">
-        {navItems.map(item => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            onClick={onClose}
-            className={({ isActive }) =>
-              `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                isActive ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'
-              }`
-            }
-          >
-            {item.icon}
-            {item.label}
-          </NavLink>
-        ))}
+        {renderNavItems(mainNav)}
+
+        {isManager && (
+          <>
+            <div className="my-2 px-3">
+              <Separator />
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mt-2">
+                Management
+              </p>
+            </div>
+            {renderNavItems(managerNav)}
+          </>
+        )}
       </nav>
 
       <div className="flex justify-start gap-4 p-4 border-t border-gray-200">

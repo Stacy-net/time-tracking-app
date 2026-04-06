@@ -1,10 +1,15 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { LoaderCircle } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/auth/auth.store';
-import { useToast } from '@hooks/use-toast';
+import { useToast } from '@/shared/hooks/use-toast';
 import { ROUTES } from '@/shared/config/routes';
 import { getRoleFromToken, getDashboardByRole } from '@/shared/utils/token.utils';
 import { TOAST_MESSAGES } from '@/shared/config/toast-messages';
+import { useEmployeeDashboard } from '../hooks/useEmployeeDashboard';
+import { MyWorkloadCard } from '../components/MyWorkloadCard';
+import { MyProjectsCard } from '../components/MyProjectsCard';
+import { ActivityHeatmap } from '../components/ActivityHeatmap';
 
 const DashboardPage = () => {
   const navigate = useNavigate();
@@ -38,9 +43,30 @@ const DashboardPage = () => {
     }
   }, [setAccessToken, setUser, navigate, toast]);
 
+  const { data, isLoading } = useEmployeeDashboard();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <LoaderCircle className="animate-spin size-8 text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return <div className="p-6 text-center text-muted-foreground">Failed to load dashboard.</div>;
+  }
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-10">
-      <h1 className="text-3xl font-bold mb-6 text-gray-800">🎉 Welcome!</h1>
+    <div className="p-4 pt-12 sm:p-6 sm:pt-12 space-y-6 max-w-[1000px] mx-auto">
+      <h1 className="text-xl sm:text-2xl font-semibold">My Dashboard</h1>
+
+      <MyWorkloadCard workload={data.workload} />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <MyProjectsCard projects={data.projects} />
+        <ActivityHeatmap days={data.recentDays} />
+      </div>
     </div>
   );
 };

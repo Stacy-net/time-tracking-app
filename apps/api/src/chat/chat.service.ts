@@ -5,7 +5,7 @@ import { openai } from '@ai-sdk/openai';
 import { streamText, generateText, stepCountIs } from 'ai';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { Chat, ChatMessage, MessageRole, PrismaService } from '@time-tracking-app/database';
-import { WorkloadAggregator } from './workload.aggregator';
+import { WorkloadAggregator } from '../workload/workload.aggregator';
 import { buildChatTools } from './tools/chat.tools';
 import { ResponseValidator } from './chat.validator';
 import { ScoringService } from './scoring/scoring.service';

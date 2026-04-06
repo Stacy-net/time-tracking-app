@@ -36,6 +36,9 @@ function parseWeeks(params: URLSearchParams): Record<number, RangeFilter> {
 export const useFilterParams = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const year = searchParams.get('year') ? Number(searchParams.get('year')) : null;
+  const month = searchParams.get('month') ? Number(searchParams.get('month')) : null;
+
   const filters = useMemo<FilterState>(
     () => ({
       employees: searchParams.get('employees')?.split(',').filter(Boolean) ?? [],
@@ -79,6 +82,13 @@ export const useFilterParams = () => {
     setSearchParams(params, { replace: true });
   };
 
+  const setMonthParams = (newYear: number, newMonth: number) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('year', String(newYear));
+    params.set('month', String(newMonth));
+    setSearchParams(params, { replace: true });
+  };
+
   const clearFilter = (key: keyof FilterState) => {
     if (key === 'weeks') setFilters({ ...filters, weeks: {} });
     else if (key === 'format') setFilters({ ...filters, format: null });
@@ -95,5 +105,14 @@ export const useFilterParams = () => {
 
   const clearAllFilters = () => setFilters(EMPTY_FILTERS);
 
-  return { filters, setFilters, clearFilter, clearWeek, clearAllFilters };
+  return {
+    filters,
+    setFilters,
+    clearFilter,
+    clearWeek,
+    clearAllFilters,
+    year,
+    month,
+    setMonthParams,
+  };
 };
