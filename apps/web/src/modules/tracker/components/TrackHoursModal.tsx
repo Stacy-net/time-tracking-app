@@ -167,6 +167,7 @@ function HoursField({ register, error }: HoursFieldProps) {
           type="number"
           step="0.1"
           placeholder="0.0"
+          inputMode="decimal"
           className={`w-24 ${error ? 'border-red-500' : ''}`}
           {...register('hours', {
             required: 'Enter number of hours',

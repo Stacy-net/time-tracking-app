@@ -40,56 +40,44 @@ export const TimeTrackingPage = () => {
     clearFilter,
     clearWeek,
     clearAllFilters,
-    year: urlYear,
-    month: urlMonth,
+    year,
+    month,
     setMonthParams,
+    search,
+    setSearch,
   } = useFilterParams();
 
-  const now = new Date();
-  const year = urlYear ?? now.getFullYear();
-  const month = urlMonth ?? now.getMonth() + 1;
-
-  const handleMonthChange = (newYear: number, newMonth: number) => {
-    setMonthParams(newYear, newMonth);
-  };
-
   const isMobile = useIsMobile();
-
   const { toast } = useToast();
 
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(null);
-
-  const [searchQuery, setSearchQuery] = useState('');
+  const [hasInput, setHasInput] = useState(!!search);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [hasInput, setHasInput] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const debouncedSetQuery = useMemo(
-    () =>
-      debounce((value: string) => {
-        setSearchQuery(value);
-      }, 300),
-    []
+  const debouncedSetSearch = useMemo(
+    () => debounce((value: string) => setSearch(value), 300),
+    [setSearch]
   );
 
   useEffect(() => {
-    return () => debouncedSetQuery.cancel();
-  }, [debouncedSetQuery]);
+    return () => debouncedSetSearch.cancel();
+  }, [debouncedSetSearch]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    debouncedSetQuery(e.target.value);
+    debouncedSetSearch(e.target.value);
     setHasInput(e.target.value.length > 0);
   };
 
   const clearSearch = () => {
-    setSearchQuery('');
+    setSearch('');
     setHasInput(false);
-    debouncedSetQuery.cancel();
-    if (inputRef.current) {
-      inputRef.current.value = '';
-    }
+    debouncedSetSearch.cancel();
+    if (inputRef.current) inputRef.current.value = '';
   };
 
-  const { employees, weeks, isLoading, isError } = useManagerAnalytics(year, month);
+  const { employees, weeks, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useManagerAnalytics(year, month);
 
   useEffect(() => {
     if (isError) {
@@ -97,27 +85,35 @@ export const TimeTrackingPage = () => {
     }
   }, [isError, toast]);
 
-  const filteredByChips = useMemo(() => {
-    return filterEmployees(employees, filters);
-  }, [employees, filters]);
+  useEffect(() => {
+    if (!sentinelRef.current) return;
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const filteredEmployees = useMemo(() => {
-    return searchEmployees(filteredByChips, searchQuery);
-  }, [filteredByChips, searchQuery]);
+  const filteredByChips = useMemo(() => filterEmployees(employees, filters), [employees, filters]);
+
+  const filteredEmployees = useMemo(
+    () => searchEmployees(filteredByChips, search),
+    [filteredByChips, search]
+  );
 
   useEffect(() => {
     if (!employees.length) return;
-
     const validFilters = getValidFilters(filters, employees);
-
     const isDifferent =
       validFilters.employees.join(',') !== filters.employees.join(',') ||
       validFilters.projects.join(',') !== filters.projects.join(',') ||
       validFilters.pms.join(',') !== filters.pms.join(',');
-
-    if (isDifferent) {
-      setFilters(validFilters);
-    }
+    if (isDifferent) setFilters(validFilters);
   }, [employees, filters, setFilters]);
 
   const formatRange = (min: number | null, max: number | null) => {
@@ -132,7 +128,7 @@ export const TimeTrackingPage = () => {
       <div className="border-b border-gray-100 pb-2">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold text-gray-900">Employee Time Tracking</h1>
-          <MonthSelector year={year} month={month} onChange={handleMonthChange} />
+          <MonthSelector year={year} month={month} onChange={setMonthParams} />
         </div>
         <p className="text-gray-500 text-sm mt-1">
           Here you can view employees' worked hours and quickly filter the data by the criteria you
@@ -156,7 +152,7 @@ export const TimeTrackingPage = () => {
           <input
             type="text"
             ref={inputRef}
-            defaultValue=""
+            defaultValue={search}
             onChange={handleInputChange}
             placeholder={isMobile ? 'Search...' : 'Search by employee, project, or PM...'}
             className="pl-3 pr-10 py-2 border border-gray-200 rounded-sm text-sm focus:outline-none focus:ring-1 focus:ring-gray-300 w-[270px] sm:w-[320px] placeholder:truncate"
@@ -201,7 +197,6 @@ export const TimeTrackingPage = () => {
               onRemove={() => clearFilter('format')}
             />
           )}
-
           {(filters.total.min !== null || filters.total.max !== null) && (
             <FilterChip
               icon={<Calculator className="w-3 h-3" />}
@@ -209,7 +204,6 @@ export const TimeTrackingPage = () => {
               onRemove={() => clearFilter('total')}
             />
           )}
-
           {(filters.employedTime.min !== null || filters.employedTime.max !== null) && (
             <FilterChip
               icon={<Clock3 className="w-3 h-3" />}
@@ -217,7 +211,6 @@ export const TimeTrackingPage = () => {
               onRemove={() => clearFilter('employedTime')}
             />
           )}
-
           {(filters.ptoHours.min !== null || filters.ptoHours.max !== null) && (
             <FilterChip
               icon={<TreePalm className="w-3 h-3" />}
@@ -225,16 +218,16 @@ export const TimeTrackingPage = () => {
               onRemove={() => clearFilter('ptoHours')}
             />
           )}
-
           {Object.entries(filters.weeks).map(([weekStr, range]) => {
             const weekNum = Number(weekStr);
-            const weekLabel = `Week ${weekNum}: ${formatRange(range.min, range.max)}`;
-
             return (
-              <FilterChip key={weekNum} label={weekLabel} onRemove={() => clearWeek(weekNum)} />
+              <FilterChip
+                key={weekNum}
+                label={`Week ${weekNum}: ${formatRange(range.min, range.max)}`}
+                onRemove={() => clearWeek(weekNum)}
+              />
             );
           })}
-
           <button
             onClick={clearAllFilters}
             className="text-sm text-gray-400 hover:text-gray-600 underline"
@@ -261,14 +254,14 @@ export const TimeTrackingPage = () => {
       {!isLoading && !isError && filteredEmployees.length === 0 && (
         <div className="text-center py-16 text-gray-400">
           <p className="text-lg font-medium">
-            {searchQuery && !hasActiveFilters(filters)
+            {search && !hasActiveFilters(filters)
               ? 'No data for your search query'
-              : hasActiveFilters(filters) || searchQuery
+              : hasActiveFilters(filters) || search
                 ? 'No data for the selected filters'
                 : 'No data available for this month'}
           </p>
           <p className="text-sm mt-1">
-            {hasActiveFilters(filters) || searchQuery ? (
+            {hasActiveFilters(filters) || search ? (
               <button
                 onClick={() => {
                   clearAllFilters();
@@ -290,7 +283,6 @@ export const TimeTrackingPage = () => {
           <div className="hidden lg:block">
             <TimeTrackingTable employees={filteredEmployees} weeks={weeks} isLoading={isLoading} />
           </div>
-
           <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
             {isLoading
               ? Array(4)
@@ -314,6 +306,13 @@ export const TimeTrackingPage = () => {
         open={selectedEmployee !== null}
         onClose={() => setSelectedEmployee(null)}
       />
+
+      <div ref={sentinelRef} className="h-4" />
+      {isFetchingNextPage && (
+        <div className="flex justify-center py-4">
+          <Skeleton className="h-8 w-full rounded-sm" />
+        </div>
+      )}
     </div>
   );
 };

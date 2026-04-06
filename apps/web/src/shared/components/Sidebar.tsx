@@ -75,7 +75,7 @@ const Sidebar = ({ onClose }: SidebarProps) => {
         to={item.to}
         onClick={onClose}
         className={({ isActive }) =>
-          `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+          `flex items-center gap-2 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
             isActive ? 'bg-green-50 text-green-700' : 'text-gray-600 hover:bg-gray-50'
           }`
         }

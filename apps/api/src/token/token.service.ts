@@ -11,7 +11,7 @@ export class TokenService {
   ) {}
 
   async generateTokens(userId: string, email: string, role: string) {
-    const accessToken = this.jwtService.sign({ sub: userId, email, role }, { expiresIn: '15m' });
+    const accessToken = this.jwtService.sign({ sub: userId, email, role }, { expiresIn: '2m' });
     const refreshToken = randomBytes(64).toString('hex');
     return { accessToken, refreshToken };
   }

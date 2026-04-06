@@ -80,14 +80,14 @@ export default function DayBlock({ date, entries, onTrack, onEdit, onDelete }: D
                   <button
                     onClick={() => onEdit(entry)}
                     disabled={isFutureDay}
-                    className="p-1.5 text-gray-400 hover:text-blue-500 transition-colors cursor-pointer rounded-md hover:bg-blue-50"
+                    className="p-2.5 text-gray-400 hover:text-blue-500 transition-colors cursor-pointer rounded-md hover:bg-blue-50"
                   >
                     <PencilLine className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => onDelete(entry)}
                     disabled={isFutureDay}
-                    className="p-1.5 text-gray-400 hover:text-red-500 transition-colors cursor-pointer rounded-md hover:bg-red-50"
+                    className="p-2.5 text-gray-400 hover:text-red-500 transition-colors cursor-pointer rounded-md hover:bg-red-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

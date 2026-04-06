@@ -73,14 +73,19 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
     }
   }, [messages, scrollToBottom]);
 
+  // useEffect(() => {
+  //   if (data) setMessages(data);
+  // }, [data, setMessages]);
+
   useEffect(() => {
-    if (data) setMessages(data);
+    if (data && data.length > 0) {
+      setMessages(data);
+    }
   }, [data, setMessages]);
 
   const handleCreateChat = async (suggestion: string) => {
     const chatId = await createChat.mutateAsync();
     setCurrentChat(chatId);
-    setMessages([]);
 
     await new Promise(resolve => setTimeout(resolve, 100));
 

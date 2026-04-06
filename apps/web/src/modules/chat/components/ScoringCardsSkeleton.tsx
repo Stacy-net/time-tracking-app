@@ -17,13 +17,9 @@ function SkeletonCard() {
         </div>
         <div className="space-y-2">
           <Skeleton className="h-2 w-full" />
-          <Skeleton className="h-2 w-full" />
-          <Skeleton className="h-2 w-3/4" />
         </div>
         <div className="flex gap-1">
           <Skeleton className="h-5 w-14 rounded" />
-          <Skeleton className="h-5 w-16 rounded" />
-          <Skeleton className="h-5 w-12 rounded" />
         </div>
       </CardContent>
     </Card>
@@ -36,8 +32,6 @@ export const ScoringCardsSkeleton: React.FC = () => (
       <Skeleton className="size-4 rounded" />
       <Skeleton className="h-4 w-40" />
     </div>
-    <SkeletonCard />
-    <SkeletonCard />
     <SkeletonCard />
   </div>
 );
