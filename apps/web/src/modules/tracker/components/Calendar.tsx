@@ -13,12 +13,11 @@ import {
   addMonths,
 } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { TimeframeEntry } from '../types/timeframe.types';
+import { useTimeframeEntries } from '../hooks/useTimeframeEntries';
 
 interface CalendarProps {
   currentDate: Date;
   selectedDate: Date;
-  entries: TimeframeEntry[];
   onDayClick: (date: Date) => void;
 }
 
@@ -29,15 +28,17 @@ function getDotColor(hours: number): string | null {
   return 'bg-red-500';
 }
 
-export default function Calendar({
-  currentDate,
-  selectedDate,
-  entries,
-  onDayClick,
-}: CalendarProps) {
+export default function Calendar({ currentDate, selectedDate, onDayClick }: CalendarProps) {
   const [displayMonth, setDisplayMonth] = useState(currentDate);
+
   const monthStart = startOfMonth(displayMonth);
   const monthEnd = endOfMonth(displayMonth);
+
+  const { data: entries = [] } = useTimeframeEntries(
+    startOfMonth(displayMonth),
+    endOfMonth(displayMonth)
+  );
+
   const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 }); // починаємо з понеділка
   const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
   const calendarDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
@@ -106,7 +107,7 @@ export default function Calendar({
             >
               {format(day, 'd')}
 
-              {dotColor && isCurrentMonth && (
+              {dotColor && (isCurrentMonth || hours > 0) && (
                 <span
                   className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${dotColor}`}
                 />
