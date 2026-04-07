@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Response } from 'express';
 import { PrismaService } from '@time-tracking-app/database';
 import { TokenService } from 'src/token/token.service';
+import { ProjectStatus, UserProjectStatus, UserProjectPosition } from '@time-tracking-app/database';
 
 interface OAuthUser {
   email?: string;
@@ -16,6 +17,35 @@ export class AuthService {
     private prisma: PrismaService,
     private tokensService: TokenService
   ) {}
+
+  private async assignInitialProjects(userId: string) {
+    const inProgressProject = await this.prisma.project.findFirst({
+      where: { status: ProjectStatus.IN_PROGRESS },
+    });
+
+    const otherProjects = await this.prisma.project.findMany({
+      where: {
+        status: { not: ProjectStatus.IN_PROGRESS },
+        ...(inProgressProject ? { id: { not: inProgressProject.id } } : {}),
+      },
+      take: 2,
+    });
+
+    const projectsToAssign = [...(inProgressProject ? [inProgressProject] : []), ...otherProjects];
+
+    for (const project of projectsToAssign) {
+      await this.prisma.userProject.upsert({
+        where: { userId_projectId: { userId, projectId: project.id } },
+        update: {},
+        create: {
+          userId,
+          projectId: project.id,
+          status: UserProjectStatus.ACTIVE,
+          position: UserProjectPosition.DEVELOPER,
+        },
+      });
+    }
+  }
 
   async validateGoogleToken(token: string): Promise<OAuthUser> {
     try {
@@ -108,6 +138,8 @@ export class AuthService {
           workFormat: 'FULL_TIME',
         },
       });
+
+      await this.assignInitialProjects(user.id);
     }
 
     if (!user.isActive) {
