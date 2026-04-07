@@ -182,6 +182,12 @@ async function generateTimeFrames(
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 async function main() {
+  const userCount = await prisma.user.count();
+  if (userCount > 0) {
+    console.log('Database already seeded, skipping...');
+    return;
+  }
+
   console.log('Seeding database...');
 
   await prisma.$transaction([
