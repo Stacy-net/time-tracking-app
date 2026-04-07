@@ -25,7 +25,7 @@ const ManagerDashboardPage = () => {
   }
 
   return (
-    <div className="p-4 pt-12 sm:p-6 sm:pt-12 space-y-6 max-w-[1200px] mx-auto">
+    <div className="p-4 pt-12 sm:p-6 sm:pt-12 space-y-6 mx-auto max-w-[1250px] w-full">
       <h1 className="text-xl sm:text-2xl font-semibold">Manager Dashboard</h1>
 
       <QuickStatsCards stats={data.quickStats} />

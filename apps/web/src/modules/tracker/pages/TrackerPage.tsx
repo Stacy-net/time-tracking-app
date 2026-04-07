@@ -118,7 +118,7 @@ export default function WeeklyTrackerPage() {
   };
 
   return (
-    <div className="p-4 pt-15 lg:p-6">
+    <div className="p-4 pt-15 lg:p-6 mx-auto max-w-[1250px] w-full">
       <h2 className="font-semibold text-lg">My Weekly Tracker</h2>
       <p className="text-gray-400 text-sm border-b border-gray-100 pb-2 mb-4">
         Here you can see your work week. Add your worked hours each day and easily track your
@@ -130,7 +130,7 @@ export default function WeeklyTrackerPage() {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setWeekOffset(w => w - 1)}
-                className="p-1.5 rounded-sm hover:bg-gray-100 transition-colors cursor-pointer  border"
+                className="p-2.5 rounded-sm hover:bg-gray-100 transition-colors cursor-pointer  border"
               >
                 <ChevronLeft className="w-5 h-5 text-gray-600" />
               </button>
@@ -143,7 +143,7 @@ export default function WeeklyTrackerPage() {
 
               <button
                 onClick={() => setWeekOffset(w => w + 1)}
-                className="p-1.5 rounded-sm hover:bg-gray-100 transition-colors cursor-pointer  border"
+                className="p-2.5 rounded-sm hover:bg-gray-100 transition-colors cursor-pointer  border"
               >
                 <ChevronRight className="w-5 h-5 text-gray-600" />
               </button>

@@ -6,9 +6,61 @@ import { Button } from '@/shared/components/ui/button';
 import { useCreateChat } from '../hooks/useCreateChat';
 import { useGetChatMessages } from '../hooks/useGetChatMessages';
 import { parseScoring } from '../utils/parseScoring';
+import { parseEmployees } from '../utils/parseEmployees';
 import { ScoringCards } from './ScoringCards';
 import { ScoringCardsSkeleton } from './ScoringCardsSkeleton';
+import { EmployeeAiCard, EmployeeCardsSkeleton } from './EmployeeAiCard';
+import type { AiEmployeeData } from './EmployeeAiCard';
 import { ChatMarkdown } from '../utils/ChatMarkdown';
+
+/**
+ * Рендерить текст відповіді з картками працівників на місці,
+ * де був JSON блок (між reasoning і warnings).
+ */
+function EmployeeMessageContent({
+  content,
+  employees,
+  isJsonStreaming,
+}: {
+  content: string;
+  employees: AiEmployeeData[];
+  isJsonStreaming: boolean;
+}) {
+  if (employees.length === 0 && !isJsonStreaming) {
+    return <ChatMarkdown content={content} />;
+  }
+
+  const cards =
+    employees.length > 0 ? (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 my-2">
+        {employees.map(emp => (
+          <EmployeeAiCard key={emp.name} employee={emp} />
+        ))}
+      </div>
+    ) : isJsonStreaming ? (
+      <EmployeeCardsSkeleton />
+    ) : null;
+
+  // Знаходимо маркер [EMPLOYEE_CARDS]
+  const parts = content.split('[EMPLOYEE_CARDS]');
+
+  if (parts.length < 2) {
+    return (
+      <>
+        <ChatMarkdown content={content} />
+        {cards}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {parts[0].trim() && <ChatMarkdown content={parts[0].trim()} />}
+      {cards}
+      {parts[1].trim() && <ChatMarkdown content={parts[1].trim()} />}
+    </>
+  );
+}
 import {
   useCurrentChatSelector,
   useCurrentMessagesSelector,
@@ -74,16 +126,15 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
   }, [messages, scrollToBottom]);
 
   useEffect(() => {
-    if (data) setMessages(data);
+    if (data && data.length > 0) {
+      setMessages(data);
+    }
   }, [data, setMessages]);
 
   const handleCreateChat = async (suggestion: string) => {
     const chatId = await createChat.mutateAsync();
     setCurrentChat(chatId);
-    setMessages([]);
-
     await new Promise(resolve => setTimeout(resolve, 100));
-
     sendMessage(chatId, suggestion);
   };
 
@@ -100,16 +151,13 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
           <p className="text-lg font-medium">How can I help you today? 🤖</p>
           <p className="text-sm">Try one of the suggested queries below:</p>
         </div>
-
         <div className="flex justify-center flex-col xlg:flex-row gap-3 w-full max-w-md cursor-pointer">
           {suggestions.map(suggestion => (
             <Button
               key={suggestion}
               variant="outline"
               className="justify-start text-left"
-              onClick={async () => {
-                await handleCreateChat(suggestion);
-              }}
+              onClick={() => handleCreateChat(suggestion)}
             >
               {suggestion}
             </Button>
@@ -126,10 +174,19 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
       className="min-h-0 flex-1 overflow-y-auto flex flex-col gap-4 p-4"
     >
       {messages.map(message => {
+        // Parse employees first (json:employees block), then scoring
+        const {
+          text: afterEmployees,
+          employees,
+          isJsonStreaming,
+        } = message.role === MessageRole.ASSISTANT
+          ? parseEmployees(message.content)
+          : { text: message.content, employees: [], isJsonStreaming: false };
+
         const { text: cleanContent, scoring } =
           message.role === MessageRole.ASSISTANT
-            ? parseScoring(message.content)
-            : { text: message.content, scoring: null };
+            ? parseScoring(afterEmployees)
+            : { text: afterEmployees, scoring: null };
 
         return (
           <div
@@ -157,13 +214,17 @@ export const MessagesList: React.FC<MessagesListProps> = () => {
                     <RefreshCw className="size-4 text-gray-500" />
                   </div>
                 ) : (
-                  <ChatMarkdown content={cleanContent} />
+                  <EmployeeMessageContent
+                    content={cleanContent}
+                    employees={employees}
+                    isJsonStreaming={isJsonStreaming}
+                  />
                 )}
 
                 {scoring && <ScoringCards scoring={scoring} />}
-                {!scoring && message.isStreaming && message.content.length > 100 && (
-                  <ScoringCardsSkeleton />
-                )}
+                {!scoring &&
+                  message.isStreaming &&
+                  message.content.includes('<!-- SCORING_DATA:') && <ScoringCardsSkeleton />}
               </div>
             )}
           </div>

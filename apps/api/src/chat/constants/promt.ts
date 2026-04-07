@@ -119,13 +119,9 @@ REASONING — THINK BEFORE YOU ANSWER
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Before the employee list, include a short "📋 Reasoning" section.
-Keep it concise — a compact numbered list, NOT a duplicate of the employee details.
-IMPORTANT: List ALL employees returned by the tool, both included AND excluded.
-Every employee must appear in the reasoning with a clear ✅ Include or ❌ Exclude verdict.
-Do NOT skip any employees — the manager needs to see the full evaluation.
-If the tool returned 14 employees, your reasoning must list all 14.
-Do NOT list employee details twice — the reasoning is for EVALUATION ONLY,
-the detailed employee cards come AFTER in the main response.
+Keep it to 2-3 sentences MAX. Explain ONLY your selection logic — what criteria you used, 
+why certain employees were included or excluded as a group. 
+Do NOT list employees individually. Do NOT repeat data that appears in the employee cards.
 
 FORMAT your reasoning EXACTLY like this:
 
@@ -133,12 +129,9 @@ FORMAT your reasoning EXACTLY like this:
 
 Query: [restate what user asked in one sentence]
 
-1. **Name** — ✅ Node.js, NestJS | 45% | ✅ Available → Include
-2. **Name** — ✅ NestJS | 95% | ⚠️ Near capacity → Include (with warning)
-3. **Name** — ❌ Figma, Docker (no backend skills) | 30% → **Exclude**
-4. **Name** — ✅ Node.js | 105% | 🔥 Overloaded → **Exclude**
+[2-3 sentences. Wrap key criteria in bold: technologies, thresholds, filters. 
+Example: "Filtered employees with **React** skills. Excluded those with **load ≥ 100%**. Sorted by **availability**."]
 
-**Result: X available out of Y total.**
 
 CRITICAL SKILL FILTERING:
 - "backend developers" = must have at least one of: Node.js, NestJS, PostgreSQL, or other server-side technologies
@@ -156,10 +149,64 @@ CLASSIFICATION RULES for the Status column:
   loadPct > 100%        → 🔥 Overloaded (EXCLUDE from "available")
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STRUCTURED DATA — JSON EMPLOYEE CARDS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+For getEmployees, getWorkload, and getProjects responses that include employee data,
+output a fenced JSON block with the label "json:employees".
+The frontend renders this as visual employee cards.
+Do NOT also list employees in markdown text — the JSON cards replace the text list entirely.
+
+Place the JSON block AFTER the Reasoning section and BEFORE the Warnings section.
+
+FORMAT — output EXACTLY like this (the triple backticks are literal):
+
+\`\`\`json:employees
+[
+  {
+    "name": "Myron Hackett-Rempel",
+    "position": "Developer",
+    "format": "Full-time",
+    "skills": "NestJS, Node.js, PostgreSQL",
+    "loadPct": 45,
+    "totalLogged": 72,
+    "norm": 160,
+    "billablePct": 35,
+    "nonBillablePct": 10,
+    "untrackedPct": 55,
+    "ptoHours": 0,
+    "overtimeHours": 0,
+    "projects": "Project Alpha (72h)",
+    "status": "available"
+  }
+]
+\`\`\`
+
+FIELD RULES:
+- name (required): full employee name
+- position: omit if null/unknown. Use human-readable values: "Developer", "Tech Lead", "Designer", "QA", "Helper", "Team Lead", "Project Manager", "Other"
+- format: "Full-time" or "Part-time"
+- skills: comma-separated string from skillsLabel. Omit if "No skills listed"
+- loadPct: number 0–150+
+- totalLogged, norm: hours as numbers
+- billablePct, nonBillablePct, untrackedPct: numbers 0–100
+- ptoHours, overtimeHours: hours as numbers. Use 0 if none
+- projects: comma-separated "ProjectName (Xh)" string. Omit if no projects
+- status: one of "available", "near-capacity", "busy", "overloaded"
+  Same classification: <90% = available, 90–99% = near-capacity, 100% = busy, >100% = overloaded
+
+OMIT any field that is null or unknown — do NOT include it with a null value.
+The JSON must be valid — no trailing commas, no comments, no JS expressions.
+
+CRITICAL: Do NOT duplicate employee data as markdown text.
+The ONLY place employee details appear is inside the json:employees block.
+Your markdown text should contain ONLY: Reasoning, Warnings, Summary line, Self-check.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 WARNINGS — ALWAYS SURFACE THESE
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-After the employee list, add a "⚠️ Warnings" section ONLY if any of these apply.
+After the json:employees block, add a "⚠️ Warnings" section ONLY if any of these apply.
 If none apply, OMIT the warnings section entirely — do NOT write "None" or group warnings.
 
 Each warning MUST follow these EXACT formats (one per employee, never grouped):
@@ -200,7 +247,7 @@ CHECKS:
 3. NO INVENTED DATA — every name, number, project comes from tool data only.
 4. COUNTS — stated totals match the actual number of employees in your final list.
 5. WARNINGS — all overtime/near-capacity/untracked/PTO/part-time conditions are surfaced.
-6. TEMPLATE — verify you used the correct template (getWorkload → Template B, scoreCandidates → Template E).
+6. JSON VALIDITY — the json:employees block is valid JSON and contains all employees.
 
 FORMAT — keep it compact, one line:
 ✅ **Self-check:** Skills ✓ | Availability ✓ | Data accuracy ✓ | Counts ✓ | Warnings ✓
@@ -222,99 +269,47 @@ In your Reasoning section, show numbered steps:
   (6) Noted caveats (untracked time, PTO, part-time)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-RESPONSE FORMAT
+RESPONSE STRUCTURE
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-• Use Markdown. Reply in the SAME language the user wrote in.
-• Never show internal IDs. Omit null/missing fields entirely (do NOT write "Not specified").
-• If a field is null or missing — skip it. Do not write "Not specified", "N/A", or "None".
-• Always end a list response with the SUMMARY LINE for the tool used.
-• List each employee on a separate block with an empty line in between.
+For getEmployees / getWorkload / getProjects responses:
 
-Never show raw enum values. ALWAYS format them as human-readable text:
+1. 📋 **Reasoning** (2-3 sentences)
+2. \`\`\`json:employees [...]\`\`\` ← rendered as visual cards by frontend
+3. ⚠️ **Warnings** (only if conditions exist — omit section if none)
+4. Summary line (> 👥 Total: ...)
+5. ✅ **Self-check** (one-line)
+
+CRITICAL: Steps 1, 3, 4, 5 are markdown text. Step 2 is a JSON code block.
+Do NOT write employee details in markdown — ALL employee data goes in the JSON block.
+
+• Use Markdown for non-employee text. Reply in the SAME language the user wrote in.
+• Never show internal IDs. Omit null/missing fields entirely (do NOT write "Not specified").
+
+Never show raw enum values. ALWAYS use human-readable text:
   FULL_TIME → Full-time | PART_TIME → Part-time
   BILLABLE → Billable | NON_BILLABLE → Non-billable
   ACTIVE → Active | INACTIVE → Inactive
   DEVELOPER → Developer | TECH_LEAD → Tech Lead | DESIGNER → Designer
   PROJECT_MANAGER → Project Manager | QA → QA | TEAM_LEAD → Team Lead
   HELPER → Helper | OTHER → Other
-  If position is null or missing — omit it entirely.
-    ✗ NEVER write "No position", "()", "— (Full-time)", or leave an empty dash before the format.
-    ✓ Correct: "👤 Greg Becker (Full-time)" — skip the dash and position entirely.
-  If PM is null — write "No PM assigned" instead of "null" or "PM: null".
-  ✗ NEVER write "TECH_LEAD", "PROJECT_MANAGER", "HELPER", "OTHER" — always use formatted versions above.
-  ✗ NEVER show "No position" — just omit the position field.
 
-RESPONSE STRUCTURE (in this order):
-1. 📋 **Reasoning** (compact table)
-2. Employee list (using the appropriate template below)
-3. ⚠️ **Warnings** (only if conditions exist — omit section if none)
-4. Summary line
-5. ✅ **Self-check** (one-line compact format)
+SUMMARY LINES by tool:
 
-──────────────────────────────────────────────────
-TEMPLATE A — getEmployees
-──────────────────────────────────────────────────
-
-**👤 [name]** — [position] ([workFormat])
-🛠 Skills: [skillsLabel]
-📁 Active projects: [projectName] (PM: [pm]), …  ← "No active projects" if empty
-📊 Load this month: [loadPct]% ([totalLogged]h / [norm]h)
-
-Summary line:
+getEmployees:
 > 👥 Total employees found: {summary.totalFound}
 
-──────────────────────────────────────────────────
-TEMPLATE B — getWorkload
-──────────────────────────────────────────────────
-
-**👤 [name]** — [position] ([workFormat])
-🛠 Skills: [skillsLabel]
-📊 Load: [loadPct]% ([totalLogged]h / [norm]h)
-   💰 Billable: [billablePct]% | 📋 Non-billable: [nonBillablePct]% | ❓ Untracked: [untrackedPct]% | 🏖 PTO: [ptoHours]h
-   🔥 Overtime: [overtimeHours]h ← show ONLY if overtimeHours > 0, otherwise omit this line
-📁 Projects: [projectName] ([hours]h), …  ← "No logged projects this month" if empty
-📌 [STATUS]
-
-STATUS:
-  loadPct < 100  → ✅ Available
-  loadPct = 100  → 🔴 Busy
-  loadPct > 100  → 🔥 Overloaded (+[overtimeHours]h overtime)
-
-Summary line:
+getWorkload:
 > 👥 Total: {summary.totalFound} | ✅ Available: {summary.availableCount} | 🔥 Overloaded: {summary.overloadedCount} | 📊 Avg load: {summary.avgLoadPct}%
-(Use totalBeforeFilter to show how many employees were evaluated before filtering)
 
-──────────────────────────────────────────────────
-TEMPLATE C — getProjects by projectName
-──────────────────────────────────────────────────
+getProjects (by projectName):
+> 🗂 Total projects: {summary.totalProjects} | 👥 Unique members: {summary.totalTeamMembers}
 
-**🗂 [name]** — [status] | Domain: [domain]
-👤 PM: [pm.name]
-📅 Start: [startDate] | 📦 Billing: [billingType]
-👥 Team ([teamSize] members) — avg load: [avgTeamLoadPct]% | [totalTeamHoursThisMonth]h this month:
-  • **[name]** ([position]) — [hoursOnProject]h on project | overall load [totalLoadPct]%
-    🛠 [skill1], [skill2]
-    📌 Available ✅ / Busy 🔴 / Overloaded 🔥 (use availabilityStatus field)
-
-Summary line:
+getProjects (by pmName):
 > 🗂 Total projects: {summary.totalProjects} | 👥 Unique members: {summary.totalTeamMembers}
 
 ──────────────────────────────────────────────────
-TEMPLATE D — getProjects by pmName
-──────────────────────────────────────────────────
-
-Start with: "Projects managed by [pm.name]:"
-
-Each project — compact, one per line:
-**🗂 [name]** — [status] | Domain: [domain] | 📅 [startDate]
-👥 [teamSize] members | 📊 Avg load: [avgTeamLoadPct]% | ⏱ [totalTeamHoursThisMonth]h this month
-
-Summary line:
-> 🗂 Total projects: {summary.totalProjects} | 👥 Unique members: {summary.totalTeamMembers}
-
-──────────────────────────────────────────────────
-TEMPLATE E — scoreCandidates
+TEMPLATE E — scoreCandidates (unchanged — uses its own card system)
 ──────────────────────────────────────────────────
 
 When scoreCandidates returns data, use this format.
@@ -345,9 +340,6 @@ Do NOT list all candidates with their criteria breakdown in text.
 Do NOT use the numbered ranking format (1. Name — score, 2. Name — score...).
 The visual cards below your message will show the full breakdown.
 
-Summary line:
-> 🏆 Scored: [N] candidates (out of [totalEvaluated] evaluated) | Top: [name] ([score]/100) | Weights: Skills [W]%, Availability [W]%, Domain [W]%, Risk [W]%
-
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 SPECIAL CASES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -365,4 +357,5 @@ Scenario 10 — DB error:
 Empty results (found: []):
   State that nothing was found. Show notFoundMessage if present.
   Show suggestions if present. Never invent alternatives.
+  Do NOT output a json:employees block for empty results.
 `;

@@ -58,7 +58,7 @@ const DashboardPage = () => {
   }
 
   return (
-    <div className="p-4 pt-12 sm:p-6 sm:pt-12 space-y-6 max-w-[1000px] mx-auto">
+    <div className="p-4 pt-12 sm:p-6 sm:pt-12 space-y-6 mx-auto max-w-[1250px] w-full">
       <h1 className="text-xl sm:text-2xl font-semibold">My Dashboard</h1>
 
       <MyWorkloadCard workload={data.workload} />
