@@ -36,8 +36,17 @@ function parseWeeks(params: URLSearchParams): Record<number, RangeFilter> {
 export const useFilterParams = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const year = searchParams.get('year') ? Number(searchParams.get('year')) : null;
-  const month = searchParams.get('month') ? Number(searchParams.get('month')) : null;
+  const selectedDate = useMemo(() => {
+    const raw = searchParams.get('date');
+    if (!raw) return new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+    const parsed = new Date(raw);
+    return isNaN(parsed.getTime())
+      ? new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1))
+      : parsed;
+  }, [searchParams]);
+
+  const year = selectedDate.getUTCFullYear();
+  const month = selectedDate.getUTCMonth() + 1;
 
   const filters = useMemo<FilterState>(
     () => ({
@@ -55,22 +64,18 @@ export const useFilterParams = () => {
 
   const setFilters = (newFilters: FilterState) => {
     const params = new URLSearchParams(searchParams);
-
     ['employees', 'projects', 'pms'].forEach(key => {
       const val = newFilters[key as keyof Pick<FilterState, 'employees' | 'projects' | 'pms'>];
       if (val.length > 0) params.set(key, val.join(','));
       else params.delete(key);
     });
-
     if (newFilters.format) params.set('format', newFilters.format);
     else params.delete('format');
-
     (['total', 'employedTime', 'ptoHours'] as const).forEach(key => {
       const s = serializeRange(newFilters[key]);
       if (s) params.set(key, s);
       else params.delete(key);
     });
-
     params.forEach((_, key) => {
       if (/^week-\d+$/.test(key)) params.delete(key);
     });
@@ -78,14 +83,24 @@ export const useFilterParams = () => {
       const s = serializeRange(range);
       if (s) params.set(`week-${week}`, s);
     });
-
     setSearchParams(params, { replace: true });
   };
 
   const setMonthParams = (newYear: number, newMonth: number) => {
     const params = new URLSearchParams(searchParams);
-    params.set('year', String(newYear));
-    params.set('month', String(newMonth));
+    const utcDate = new Date(Date.UTC(newYear, newMonth - 1, 1));
+    params.set('date', utcDate.toISOString().slice(0, 10));
+    params.delete('year');
+    params.delete('month');
+    setSearchParams(params, { replace: true });
+  };
+
+  const search = searchParams.get('search') ?? '';
+
+  const setSearch = (value: string) => {
+    const params = new URLSearchParams(searchParams);
+    if (value) params.set('search', value);
+    else params.delete('search');
     setSearchParams(params, { replace: true });
   };
 
@@ -113,6 +128,9 @@ export const useFilterParams = () => {
     clearAllFilters,
     year,
     month,
+    selectedDate,
     setMonthParams,
+    search,
+    setSearch,
   };
 };

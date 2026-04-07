@@ -9,6 +9,6 @@ export interface ChatStore {
   sendMessage: (chatId: string, message: string) => Promise<void>;
   handleStreamingMessage: (data: StreamingMessage) => void;
   setCurrentMessages: (messages: Message[]) => void;
-  setCurrentChatId: (chatId: string | null) => void;
-  subscribeToChat: (chatId: string) => void;
+  setCurrentChatId: (chatId: string | null) => Promise<void>;
+  subscribeToChat: (chatId: string) => Promise<void>;
 }

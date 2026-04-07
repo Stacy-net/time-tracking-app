@@ -25,6 +25,7 @@ export const ChatList = ({ onSelect }: ChatListProps) => {
   const handleCreateChat = async () => {
     const chatId = await createChat.mutateAsync();
     setCurrentChat(chatId);
+    onSelect?.();
   };
 
   const handleDeleteChat = (chatId: string) => {
@@ -61,6 +62,7 @@ export const ChatList = ({ onSelect }: ChatListProps) => {
               <button
                 onClick={() => handleSelectChat(chat)}
                 className="text-left text-sm truncate flex-1 cursor-pointer px-2 py-2 pr-7 rounded-sm"
+                title={chat.title}
               >
                 {chat.title || 'New Chat'}
               </button>

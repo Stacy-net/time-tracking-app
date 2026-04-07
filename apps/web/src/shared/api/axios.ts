@@ -21,6 +21,11 @@ const isTokenExpiringSoon = (token: string): boolean => {
 
 api.interceptors.request.use(async config => {
   const token = useAuthStore.getState().accessToken;
+
+  if (config.url?.includes(API_ROUTES.AUTH.REFRESH)) {
+    return config;
+  }
+
   if (token && isTokenExpiringSoon(token)) {
     try {
       const { data } = await axios.post(

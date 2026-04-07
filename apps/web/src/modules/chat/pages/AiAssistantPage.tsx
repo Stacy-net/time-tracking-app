@@ -49,7 +49,6 @@ export const AiAssistantPage = () => {
 
   return (
     <div className="h-screen flex flex-row relative">
-      {/* Mobile chat list toggle */}
       {!sidebarOpen && (
         <button
           className="fixed bottom-26 left-2 z-30 lg:hidden bg-white border rounded-full p-1.5"
@@ -59,7 +58,6 @@ export const AiAssistantPage = () => {
         </button>
       )}
 
-      {/* Mobile overlay */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-black/40 z-30 lg:hidden"
@@ -67,7 +65,6 @@ export const AiAssistantPage = () => {
         />
       )}
 
-      {/* Chat list — fixed left, full height */}
       <div
         className={cn(
           'fixed top-0 left-0 z-50 transition-transform duration-300',
@@ -78,7 +75,6 @@ export const AiAssistantPage = () => {
         <ChatList onSelect={() => setSidebarOpen(false)} />
       </div>
 
-      {/* Chat area — centered, capped width */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="flex-1 flex flex-col overflow-hidden w-full max-w-[800px] mx-auto px-4">
           <div className="flex-1 overflow-y-auto">

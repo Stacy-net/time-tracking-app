@@ -27,7 +27,7 @@ export class TokenService {
 
   async rotateRefreshToken(oldToken: string, userId: string, email: string, role: string) {
     const { accessToken, refreshToken } = await this.generateTokens(userId, email, role);
-    await this.prisma.refreshToken.delete({ where: { token: oldToken } });
+    await this.prisma.refreshToken.deleteMany({ where: { token: oldToken } });
     await this.saveRefreshToken(userId, refreshToken);
 
     return { accessToken, refreshToken };

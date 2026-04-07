@@ -31,7 +31,9 @@ export const ProjectCell = ({ row }: CellContext<FlatRow, unknown>) => {
   return (
     <div className="flex items-center gap-2 max-w-[160px]">
       <span className="text-base">{projectEmoji ?? '📁'}</span>
-      <span className="text-sm truncate">{projectName}</span>
+      <span className="text-sm truncate" title={projectName}>
+        {projectName}
+      </span>
     </div>
   );
 };

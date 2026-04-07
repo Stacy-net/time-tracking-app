@@ -39,7 +39,13 @@ export class TimeframeController {
 
   @Get('manager/analytics')
   getManagerAnalytics(@Query() dto: GetManagerAnalyticsDto, @CurrentUser() user: { id: string }) {
-    return this.timeframeService.getManagerAnalytics(user.id, dto.year, dto.month);
+    return this.timeframeService.getManagerAnalytics(
+      user.id,
+      dto.year,
+      dto.month,
+      dto.page,
+      dto.limit
+    );
   }
 
   @Get('manager/:userId')

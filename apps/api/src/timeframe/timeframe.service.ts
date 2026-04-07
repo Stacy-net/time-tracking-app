@@ -177,15 +177,38 @@ export class TimeframeService {
     await this.prisma.timeFrame.delete({ where: { id } });
   }
 
-  async getManagerAnalytics(managerId: string, year: number, month: number) {
+  async getManagerAnalytics(
+    managerId: string,
+    year: number,
+    month: number,
+    page: number = 1,
+    limit: number = 15
+  ) {
     await this.assertManager(managerId);
 
     const monthStart = new Date(year, month - 1, 1);
     const monthEnd = new Date(year, month, 0);
 
+    const [totalUsers, pagedUsers] = await Promise.all([
+      this.prisma.timeFrame.groupBy({
+        by: ['userId'],
+        where: { date: { gte: monthStart, lte: monthEnd } },
+      }),
+      this.prisma.timeFrame.groupBy({
+        by: ['userId'],
+        where: { date: { gte: monthStart, lte: monthEnd } },
+        orderBy: { userId: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
+
+    const userIds = pagedUsers.map(u => u.userId);
+
     const [timeFrames, ptoEntries] = await Promise.all([
       this.prisma.timeFrame.findMany({
         where: {
+          userId: { in: userIds },
           date: {
             gte: monthStart,
             lte: monthEnd,
@@ -219,6 +242,7 @@ export class TimeframeService {
       }),
       this.prisma.ptoEntry.findMany({
         where: {
+          userId: { in: userIds },
           date: { gte: monthStart, lte: monthEnd },
         },
         select: {
@@ -228,7 +252,7 @@ export class TimeframeService {
       }),
     ]);
 
-    return { timeFrames, ptoEntries };
+    return { timeFrames, ptoEntries, total: totalUsers.length, page, limit };
   }
 
   private async validateDailyLimit(

@@ -1,4 +1,4 @@
-import { IsInt, Min, Max } from 'class-validator';
+import { IsInt, Min, Max, IsOptional } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class GetManagerAnalyticsDto {
@@ -13,4 +13,17 @@ export class GetManagerAnalyticsDto {
   @Min(1)
   @Max(12)
   month: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit: number = 15;
 }

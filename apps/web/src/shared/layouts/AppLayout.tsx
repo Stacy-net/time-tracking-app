@@ -11,7 +11,7 @@ const AppLayout = () => {
     <div className="flex min-h-screen bg-gray-50">
       {!sidebarOpen && (
         <button
-          className="fixed top-2 left-2 z-50 lg:hidden p-1.5"
+          className="fixed top-2 left-2 z-50 lg:hidden p-2.5 min-w-[44px] min-h-[44px]"
           onClick={() => setSidebarOpen(true)}
         >
           <Menu className="w-5 h-5 text-gray-600" />
