@@ -182,21 +182,13 @@ async function generateTimeFrames(
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 async function main() {
-  console.log('Seeding database...');
+  const userCount = await prisma.user.count();
 
-  await prisma.$transaction([
-    prisma.timeFrame.deleteMany(),
-    prisma.ptoEntry.deleteMany(),
-    prisma.userProject.deleteMany(),
-    prisma.userTechnology.deleteMany(),
-    prisma.refreshToken.deleteMany(),
-    prisma.chatMessage.deleteMany(),
-    prisma.chat.deleteMany(),
-    prisma.project.deleteMany(),
-    prisma.technology.deleteMany(),
-    prisma.user.deleteMany(),
-  ]);
-  console.log('Cleaned existing data');
+  if (userCount > 0) {
+    console.log('Database already seeded, skipping...');
+    return;
+  }
+  console.log('Seeding database...');
 
   // ─── Date periods ────────────────────────────────────────────────────────
 
