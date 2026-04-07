@@ -59,14 +59,23 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
   setCurrentMessages: messages => set({ currentMessages: messages }),
 
-  setCurrentChatId: chatId => {
+  setCurrentChatId: async chatId => {
     const prev = get().currentChatId;
     if (prev && prev !== chatId) {
       socketService.unsubscribeFromChat(prev);
     }
 
-    if (chatId) get().subscribeToChat(chatId);
-    set({ currentChatId: chatId });
+    set({ currentChatId: chatId, currentMessages: [] });
+
+    if (chatId) {
+      try {
+        const res = await chatApi.getChatMessages(chatId);
+        set({ currentMessages: res.data });
+      } catch {
+        set({ error: 'Failed to load messages. Please try again.' });
+      }
+      get().subscribeToChat(chatId);
+    }
   },
 
   subscribeToChat: async (chatId: string) => {
