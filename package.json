@@ -12,7 +12,8 @@
     "db:push": "turbo run db:push",
     "db:migrate": "turbo run db:migrate",
     "db:studio": "turbo run db:studio",
-    "db:seed": "pnpm --filter @time-tracking-app/database db:seed"
+    "db:seed": "pnpm --filter @time-tracking-app/database db:seed",
+    "prepare": "if [ \"$NODE_ENV\" != \"production\" ]; then husky; fi"
   },
   "devDependencies": {
     "@commitlint/cli": "^20.4.1",
