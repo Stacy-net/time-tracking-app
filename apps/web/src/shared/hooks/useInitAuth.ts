@@ -10,12 +10,18 @@ export const useInitAuth = () => {
   const setAccessToken = useAuthStore(s => s.setAccessToken);
   const setUser = useAuthStore(s => s.setUser);
   const clear = useAuthStore(s => s.clear);
+  const accessToken = useAuthStore(s => s.accessToken);
 
   useEffect(() => {
     if (initializedRef.current) return;
     initializedRef.current = true;
 
     const initAuth = async () => {
+      if (accessToken) {
+        setIsLoading(false);
+        return;
+      }
+
       try {
         const { data } = await api.post(API_ROUTES.AUTH.REFRESH);
 
