@@ -13,7 +13,7 @@
     "db:migrate": "turbo run db:migrate",
     "db:studio": "turbo run db:studio",
     "db:seed": "pnpm --filter @time-tracking-app/database db:seed",
-    "prepare": "husky"
+    "prepare": ""
   },
   "devDependencies": {
     "@commitlint/cli": "^20.4.1",

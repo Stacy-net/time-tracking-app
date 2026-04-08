@@ -34,6 +34,9 @@
     "db:migrate": {
       "cache": false
     },
+    "db:migrate:dev": {
+      "cache": false
+    },
     "db:studio": {
       "cache": false
     },
