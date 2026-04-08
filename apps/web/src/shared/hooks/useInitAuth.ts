@@ -35,7 +35,7 @@ export const useInitAuth = () => {
     };
 
     initAuth();
-  }, [setAccessToken, setUser, clear]);
+  }, [setAccessToken, setUser, clear, accessToken]);
 
   return { isLoading };
 };
