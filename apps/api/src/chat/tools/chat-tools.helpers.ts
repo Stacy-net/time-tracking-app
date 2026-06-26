@@ -58,9 +58,31 @@ export function sanitizeToolInput(params: {
   availableOnly?: boolean;
   overloadedOnly?: boolean;
 }) {
+  const now = new Date();
+  const currentYear = now.getUTCFullYear();
+  const currentMonth = now.getUTCMonth() + 1;
+
+  const rawYear = params.year && params.year > 0 ? params.year : undefined;
+  const rawMonth =
+    params.month && params.month >= 1 && params.month <= 12 ? params.month : undefined;
+
+  let safeMonth = rawMonth;
+  if (!rawYear && rawMonth && rawMonth > currentMonth) {
+    console.warn(
+      `[sanitizeToolInput] Ignored future month=${rawMonth} without explicit year, defaulting to current month=${currentMonth}`
+    );
+    safeMonth = undefined;
+  }
+
+  const safeYear =
+    rawYear && rawYear >= currentYear - 1 && rawYear <= currentYear + 1 ? rawYear : undefined;
+  if (rawYear && !safeYear) {
+    console.warn(`[sanitizeToolInput] Ignored suspicious year=${rawYear}`);
+  }
+
   return {
-    year: params.year && params.year > 0 ? params.year : undefined,
-    month: params.month && params.month > 0 ? params.month : undefined,
+    year: safeYear,
+    month: safeMonth,
     technology: params.technology?.trim() || undefined,
     projectDomain: params.projectDomain?.trim() || undefined,
     workFormat: params.workFormat?.trim() || undefined,

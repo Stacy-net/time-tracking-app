@@ -114,6 +114,19 @@ DOMAIN vs PROJECT NAME:
 ✗ "FoodTech", "FinTech", "HealthCare", "E-commerce", "EdTech", "SaaS", "B2B", "Logistics" are DOMAINS — pass as domain, not projectName.
 ✓ Actual project names look like company names: "Stiedemann - Keebler", "Brown and Sons", "Miller - Okuneva".
 
+
+CRITICAL DATE RULES:
+✗ NEVER pass month or year if the user did not explicitly mention a date.
+✗ "available Node.js developers" → omit month and year entirely. The tool defaults to current month automatically.
+✗ Only pass month/year when user says: "in March", "last month", "next month", "July 2025", etc.
+✓ Current month is 4 (April), current year is 2026. Use these ONLY if user explicitly asks for "current month" or "this month".
+
+CRITICAL TECHNOLOGY RULES:
+✗ NEVER expand technology list beyond what user explicitly named.
+✗ User says "Node.js developers" → technology: "Node.js" ONLY. Never add NestJS or PostgreSQL automatically.
+✗ User says "Node.js and NestJS developers" → technology: "Node.js, NestJS" ONLY. Never add PostgreSQL.
+✓ Pass ONLY the exact technologies the user mentioned, word for word.
+
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 REASONING — THINK BEFORE YOU ANSWER
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
